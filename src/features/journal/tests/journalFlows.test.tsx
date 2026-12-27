@@ -1,0 +1,200 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter } from 'react-router'
+import { describe, expect, it, vi } from 'vitest'
+import { App } from '../../../app/App'
+import { routes } from '../../../app/routes/routes'
+import { addDays, formatEntryDate, toEntryDate } from '../../../utils/date'
+import { STORAGE_KEY } from '../services/localStorageJournalService'
+import type { JournalEntry } from '../types'
+
+const today = toEntryDate(new Date())
+const yesterday = addDays(today, -1)
+const earlier = addDays(today, -2)
+
+function seed(date: string, text: string): void {
+  const entry: JournalEntry = {
+    date,
+    mood: 'good',
+    text,
+    createdAt: '2020-01-01T00:00:00.000Z',
+    updatedAt: '2020-01-01T00:00:00.000Z',
+  }
+  const current = storedEntries()
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...current, entry]))
+}
+
+function storedEntries(): JournalEntry[] {
+  return JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '[]')
+}
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] })
+  render(<App router={router} />)
+  return userEvent.setup()
+}
+
+const textBox = () => screen.findByRole('textbox', { name: 'Journal text' })
+const dateInput = () => screen.getByLabelText('Date')
+const mainNav = () => within(screen.getByRole('navigation', { name: 'Main' }))
+
+describe('journal flows', () => {
+  it('updates the document title for the active page', async () => {
+    const user = renderAt('/')
+    expect(document.title).toBe('Home - Dailydots')
+
+    await user.click(mainNav().getByRole('link', { name: 'My Journals' }))
+    expect(
+      await screen.findByRole('heading', { name: 'My Journals' }),
+    ).toBeInTheDocument()
+    expect(document.title).toBe('My Journals - Dailydots')
+
+    await user.click(mainNav().getByRole('link', { name: 'Add Journal' }))
+    await textBox()
+    expect(document.title).toBe('Add Journal - Dailydots')
+  })
+
+  it('validates, then adds today’s entry from Home', async () => {
+    const user = renderAt('/')
+    const save = await screen.findByRole('button', { name: 'Save entry' })
+
+    await user.click(save)
+    expect(screen.getByText('Choose a mood.')).toBeInTheDocument()
+    expect(storedEntries()).toEqual([])
+
+    await user.click(screen.getByRole('radio', { name: 'Great' }))
+    await user.type(await textBox(), 'A quiet day')
+    await user.click(save)
+
+    expect(await screen.findByText('Entry saved.')).toHaveFocus()
+    expect(storedEntries()).toMatchObject([
+      { date: today, mood: 'great', text: 'A quiet day' },
+    ])
+  })
+
+  it('updates the existing entry when its date is chosen', async () => {
+    seed(yesterday, 'Original')
+    const user = renderAt('/new')
+    await textBox()
+
+    fireEvent.change(dateInput(), { target: { value: yesterday } })
+    expect(await textBox()).toHaveValue('Original')
+
+    await user.type(await textBox(), ' and more')
+    await user.click(screen.getByRole('button', { name: 'Update entry' }))
+
+    expect(await screen.findByText('Entry saved.')).toBeInTheDocument()
+    expect(storedEntries()).toMatchObject([
+      { date: yesterday, text: 'Original and more' },
+    ])
+  })
+
+  it('moves a new draft to another empty date without asking', async () => {
+    const user = renderAt('/new')
+    await user.type(await textBox(), 'Belongs to yesterday')
+
+    fireEvent.change(dateInput(), { target: { value: yesterday } })
+
+    expect(dateInput()).toHaveValue(yesterday)
+    expect(await textBox()).toHaveValue('Belongs to yesterday')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('waits until a typed date is finished before applying it', async () => {
+    seed(yesterday, 'Original')
+    renderAt('/new')
+    await textBox()
+
+    fireEvent.keyDown(dateInput(), { key: '1' })
+    fireEvent.change(dateInput(), { target: { value: yesterday } })
+    expect(await textBox()).toHaveValue('')
+
+    fireEvent.blur(dateInput())
+    expect(await screen.findByDisplayValue('Original')).toBeInTheDocument()
+  })
+
+  it('asks before a draft would replace another entry’s text', async () => {
+    seed(earlier, 'Already written')
+    const user = renderAt('/new')
+    await user.type(await textBox(), 'Draft')
+
+    await user.click(dateInput())
+    fireEvent.change(dateInput(), { target: { value: earlier } })
+    await user.click(
+      await screen.findByRole('button', { name: 'Keep writing' }),
+    )
+    expect(dateInput()).toHaveValue(today)
+    expect(await textBox()).toHaveValue('Draft')
+
+    fireEvent.change(dateInput(), { target: { value: earlier } })
+    await user.click(
+      await screen.findByRole('button', { name: 'Discard changes' }),
+    )
+    expect(await textBox()).toHaveValue('Already written')
+  })
+
+  it('guards unsaved writing when leaving the page', async () => {
+    const user = renderAt('/new')
+    await user.type(await textBox(), 'Unsaved')
+
+    await user.click(mainNav().getByRole('link', { name: 'My Journals' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Keep writing' }),
+    )
+    expect(await textBox()).toHaveValue('Unsaved')
+
+    await user.click(mainNav().getByRole('link', { name: 'My Journals' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Discard changes' }),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'My Journals' }),
+    ).toBeInTheDocument()
+  })
+
+  it('keeps the writing when saving fails', async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError')
+    })
+    const user = renderAt('/new')
+    await user.type(await textBox(), 'Do not lose me')
+    await user.click(screen.getByRole('radio', { name: 'Low' }))
+    await user.click(screen.getByRole('button', { name: 'Save entry' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('not saved')
+    expect(await textBox()).toHaveValue('Do not lose me')
+  })
+
+  it('deletes only after confirmation', async () => {
+    seed(yesterday, 'Remove me')
+    const user = renderAt('/journals')
+    const name = `Delete entry for ${formatEntryDate(yesterday)}`
+
+    await user.click(await screen.findByRole('button', { name }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(storedEntries()).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name }))
+    await user.click(screen.getByRole('button', { name: 'Delete entry' }))
+
+    expect(await screen.findByText(/No entries yet/)).toBeInTheDocument()
+    expect(screen.getByText(/Deleted the entry for/)).toHaveFocus()
+    expect(storedEntries()).toEqual([])
+  })
+
+  it('returns to the list after deleting from the entry page', async () => {
+    seed(yesterday, 'Full text of the day')
+    const user = renderAt(`/journals/${yesterday}`)
+
+    expect(await screen.findByText('Full text of the day')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Delete entry' }))
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Delete entry',
+      }),
+    )
+
+    expect(await screen.findByText(/Deleted the entry for/)).toBeInTheDocument()
+    expect(storedEntries()).toEqual([])
+  })
+})
