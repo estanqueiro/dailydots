@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { App } from '../../../app/App'
 import { routes } from '../../../app/routes/routes'
 import { addDays, formatEntryDate, toEntryDate } from '../../../utils/date'
+import { EntryDateField } from '../components/EntryDateField'
 import { STORAGE_KEY } from '../services/localStorageJournalService'
 import type { JournalEntry } from '../types'
 
@@ -100,6 +101,58 @@ describe('journal flows', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('selects any of the past seven dates by keyboard', async () => {
+    const user = renderAt('/new')
+    await textBox()
+    const recentDates = within(
+      screen.getByRole('group', { name: 'Quick Date Select' }),
+    )
+    expect(recentDates.getAllByRole('button')).toHaveLength(8)
+    const todayChoice = recentDates.getByRole('button', {
+      name: `Today, ${formatEntryDate(today)}`,
+    })
+    expect(todayChoice).toHaveTextContent('Today')
+    expect(
+      recentDates.getByRole('button', {
+        name: `Yesterday, ${formatEntryDate(yesterday)}`,
+      }),
+    ).toHaveTextContent('Yesterday')
+
+    const lastWeek = addDays(today, -7)
+    const choice = recentDates.getByRole('button', {
+      name: formatEntryDate(lastWeek),
+    })
+    choice.focus()
+    await user.keyboard('{Enter}')
+
+    expect(dateInput()).toHaveValue(lastWeek)
+    expect(choice).toHaveAttribute('aria-current', 'date')
+    await user.click(todayChoice)
+    expect(dateInput()).toHaveValue(today)
+    expect(todayChoice).toHaveAttribute('aria-current', 'date')
+  })
+
+  it('disables unavailable quick dates and respects the earliest date', () => {
+    const onSelect = vi.fn()
+    render(
+      <EntryDateField
+        date="1900-01-03"
+        max="1900-01-03"
+        disabled={false}
+        isSelectable={(value) => value !== '1900-01-01'}
+        onSelect={onSelect}
+      />,
+    )
+
+    const choices = within(
+      screen.getByRole('group', { name: 'Quick Date Select' }),
+    )
+    expect(choices.getAllByRole('button')).toHaveLength(3)
+    expect(
+      choices.getByRole('button', { name: formatEntryDate('1900-01-01') }),
+    ).toBeDisabled()
+  })
+
   it('waits until a typed date is finished before applying it', async () => {
     seed(yesterday, 'Original')
     renderAt('/new')
@@ -118,15 +171,18 @@ describe('journal flows', () => {
     const user = renderAt('/new')
     await user.type(await textBox(), 'Draft')
 
-    await user.click(dateInput())
-    fireEvent.change(dateInput(), { target: { value: earlier } })
+    await user.click(
+      screen.getByRole('button', { name: formatEntryDate(earlier) }),
+    )
     await user.click(
       await screen.findByRole('button', { name: 'Keep writing' }),
     )
     expect(dateInput()).toHaveValue(today)
     expect(await textBox()).toHaveValue('Draft')
 
-    fireEvent.change(dateInput(), { target: { value: earlier } })
+    await user.click(
+      screen.getByRole('button', { name: formatEntryDate(earlier) }),
+    )
     await user.click(
       await screen.findByRole('button', { name: 'Discard changes' }),
     )
