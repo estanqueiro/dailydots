@@ -55,6 +55,17 @@ describe('journal flows', () => {
     expect(document.title).toBe('Add Journal - Dailydots')
   })
 
+  it('shows the character count while writing an entry', async () => {
+    const user = renderAt('/new')
+    const journalText = await textBox()
+
+    expect(screen.getByText('0 characters')).toBeInTheDocument()
+
+    await user.type(journalText, 'Today')
+
+    expect(screen.getByText('5 characters')).toBeInTheDocument()
+  })
+
   it('validates, then adds today’s entry from Home', async () => {
     const user = renderAt('/')
     const save = await screen.findByRole('button', { name: 'Save entry' })

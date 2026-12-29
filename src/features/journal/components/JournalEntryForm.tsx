@@ -35,6 +35,7 @@ export function JournalEntryForm({
     wasSubmitted && values.mood === null ? 'Choose a mood.' : undefined
   const textError =
     wasSubmitted && isTextMissing ? 'Write something before saving.' : undefined
+  const characterCount = Array.from(values.text).length
 
   function handleSubmit(event: FormEvent): void {
     event.preventDefault()
@@ -76,6 +77,9 @@ export function JournalEntryForm({
             }
             className="mt-2 block w-full resize-y rounded-md border border-control bg-surface p-4 leading-7"
           />
+          <p className="mt-2 text-right text-sm text-muted">
+            {characterCount} {characterCount === 1 ? 'character' : 'characters'}
+          </p>
           {textError && (
             <p id={errorId} role="alert" className="mt-2 text-sm text-danger">
               {textError}

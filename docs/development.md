@@ -2,12 +2,20 @@
 
 ## Install and run
 
+In VS Code, open the project folder and run these commands in the integrated
+terminal:
+
 ```bash
 npm install
 npm run dev
 ```
 
-The development server is managed by Vite. Stop it with `Ctrl+C`.
+Vite prints the local URL to open in your browser, typically
+`http://localhost:5173`. Stop the server with `Ctrl+C`.
+
+Do not use the Live Server extension's **Go Live** command for this app. It
+serves static files but does not compile the React and TypeScript source; use
+`npm run dev` to start Vite instead.
 
 ## Validation
 

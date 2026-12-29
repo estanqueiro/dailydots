@@ -40,13 +40,19 @@ storage.
 
 ## Getting started
 
+In VS Code, open the project folder and run these commands in the integrated
+terminal:
+
 ```bash
 npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite, typically
-`http://localhost:5173`.
+Open the local URL printed by Vite, typically `http://localhost:5173`.
+
+Use Vite's development server to run the app. The VS Code Live Server
+extension's **Go Live** command serves static files and does not compile this
+project's React and TypeScript source.
 
 To create a production build:
 
