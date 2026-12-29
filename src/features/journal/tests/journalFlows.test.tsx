@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
@@ -77,8 +83,15 @@ describe('journal flows', () => {
     const journalText = await textBox()
     const save = screen.getByRole('button', { name: 'Save entry' })
 
+    const moodGroup = screen.getByRole('radiogroup', { name: 'Mood' })
+    const great = screen.getByRole('radio', { name: 'Great' })
+    expect(great).toBeValid()
+    expect(moodGroup).toBeValid()
+
     await user.click(save)
-    expect(screen.getByRole('radio', { name: 'Great' })).toHaveFocus()
+    expect(great).toHaveFocus()
+    expect(moodGroup).toHaveAttribute('aria-invalid', 'true')
+    expect(moodGroup).toHaveAccessibleDescription('Choose a mood.')
 
     await user.click(screen.getByRole('radio', { name: 'Good' }))
     await user.type(journalText, '   ')
@@ -101,6 +114,7 @@ describe('journal flows', () => {
         submitLabel="Save entry"
         isSaving
         hasSaveFailed={false}
+        saveAttempt={1}
         onChange={onChange}
         onSubmit={onSubmit}
       />,
@@ -113,6 +127,7 @@ describe('journal flows', () => {
     await user.click(screen.getByRole('radio', { name: 'Low' }))
     await user.click(save)
 
+    expect(screen.getByRole('status')).toHaveTextContent('Saving entry')
     expect(save).toHaveFocus()
     expect(save).toBeEnabled()
     expect(save).toHaveAttribute('aria-disabled', 'true')
@@ -284,8 +299,14 @@ describe('journal flows', () => {
     await user.click(screen.getByRole('radio', { name: 'Low' }))
     await user.click(screen.getByRole('button', { name: 'Save entry' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('not saved')
+    const firstAlert = await screen.findByRole('alert')
+    expect(firstAlert).toHaveTextContent('not saved')
     expect(await textBox()).toHaveValue('Do not lose me')
+
+    // Screen readers only announce an alert again if it is inserted again.
+    await user.click(screen.getByRole('button', { name: 'Save entry' }))
+    await waitFor(() => expect(firstAlert).not.toBeInTheDocument())
+    expect(screen.getByRole('alert')).toHaveTextContent('not saved')
   })
 
   it('deletes only after confirmation', async () => {

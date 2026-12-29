@@ -22,7 +22,13 @@ export function MoodPicker({
   const errorId = useId()
 
   return (
-    <fieldset aria-describedby={error ? errorId : undefined}>
+    // The group carries the state: `required` radios report invalid on load.
+    <fieldset
+      role="radiogroup"
+      aria-required="true"
+      aria-invalid={error ? true : undefined}
+      aria-describedby={error ? errorId : undefined}
+    >
       <legend className="text-sm font-medium">Mood</legend>
       <div className="mt-2 flex flex-wrap gap-2">
         {MOODS.map((mood, index) => (
@@ -36,7 +42,6 @@ export function MoodPicker({
               name={name}
               value={mood.value}
               checked={value === mood.value}
-              required
               aria-disabled={isReadOnly || undefined}
               onChange={() => {
                 if (!isReadOnly) onChange(mood.value)

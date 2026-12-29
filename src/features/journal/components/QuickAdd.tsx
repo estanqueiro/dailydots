@@ -66,6 +66,7 @@ export function QuickAdd({ entries }: QuickAddProps) {
             submitLabel="Save entry"
             isSaving={saveEntry.isPending}
             hasSaveFailed={saveEntry.isError}
+            saveAttempt={saveEntry.submittedAt}
             onChange={(values) => {
               setStartedOn(date)
               draft.setValues(values)

@@ -83,6 +83,7 @@ function EntryEditor({ entries }: { entries: readonly JournalEntry[] }) {
         submitLabel={saved ? 'Update entry' : 'Save entry'}
         isSaving={saveEntry.isPending}
         hasSaveFailed={saveEntry.isError}
+        saveAttempt={saveEntry.submittedAt}
         onChange={draft.setValues}
         onSubmit={(values) =>
           saveEntry.mutate(
