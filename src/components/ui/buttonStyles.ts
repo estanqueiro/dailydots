@@ -13,6 +13,7 @@ export function buttonStyles(variant: ButtonVariant = 'secondary'): string {
     'inline-flex min-h-11 items-center justify-center rounded-md border px-4 py-2',
     'text-sm font-medium transition motion-reduce:transition-none',
     'active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60',
+    'aria-disabled:cursor-not-allowed aria-disabled:opacity-60',
     variants[variant],
   )
 }

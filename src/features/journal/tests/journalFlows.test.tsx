@@ -6,6 +6,7 @@ import { App } from '../../../app/App'
 import { routes } from '../../../app/routes/routes'
 import { addDays, formatEntryDate, toEntryDate } from '../../../utils/date'
 import { EntryDateField } from '../components/EntryDateField'
+import { JournalEntryForm } from '../components/JournalEntryForm'
 import { STORAGE_KEY } from '../services/localStorageJournalService'
 import type { JournalEntry } from '../types'
 
@@ -59,11 +60,66 @@ describe('journal flows', () => {
     const user = renderAt('/new')
     const journalText = await textBox()
 
-    expect(screen.getByText('0 characters')).toBeInTheDocument()
+    expect(journalText).toHaveAccessibleDescription('0 characters')
 
     await user.type(journalText, 'Today')
 
     expect(screen.getByText('5 characters')).toBeInTheDocument()
+
+    // A family emoji, a flag and a combining accent: three visible characters.
+    fireEvent.change(journalText, { target: { value: '👨‍👩‍👧‍👦🇵🇹e\u0301' } })
+
+    expect(screen.getByText('3 characters')).toBeInTheDocument()
+  })
+
+  it('moves focus to each missing field and rejects blank text', async () => {
+    const user = renderAt('/new')
+    const journalText = await textBox()
+    const save = screen.getByRole('button', { name: 'Save entry' })
+
+    await user.click(save)
+    expect(screen.getByRole('radio', { name: 'Great' })).toHaveFocus()
+
+    await user.click(screen.getByRole('radio', { name: 'Good' }))
+    await user.type(journalText, '   ')
+    await user.click(save)
+
+    expect(journalText).toHaveFocus()
+    expect(journalText).toHaveAttribute('aria-invalid', 'true')
+    expect(journalText).toHaveAccessibleDescription(
+      'Write something before saving. 3 characters',
+    )
+    expect(storedEntries()).toEqual([])
+  })
+
+  it('locks the form without disabling its controls while saving', async () => {
+    const onChange = vi.fn()
+    const onSubmit = vi.fn()
+    render(
+      <JournalEntryForm
+        values={{ mood: 'good', text: 'In flight' }}
+        submitLabel="Save entry"
+        isSaving
+        hasSaveFailed={false}
+        onChange={onChange}
+        onSubmit={onSubmit}
+      />,
+    )
+    const user = userEvent.setup()
+    const journalText = screen.getByRole('textbox', { name: 'Journal text' })
+    const save = screen.getByRole('button', { name: 'Saving…' })
+
+    await user.type(journalText, ' more')
+    await user.click(screen.getByRole('radio', { name: 'Low' }))
+    await user.click(save)
+
+    expect(save).toHaveFocus()
+    expect(save).toBeEnabled()
+    expect(save).toHaveAttribute('aria-disabled', 'true')
+    expect(journalText).toHaveAttribute('readonly')
+    expect(screen.getByRole('radio', { name: 'Good' })).toBeChecked()
+    expect(onChange).not.toHaveBeenCalled()
+    expect(onSubmit).not.toHaveBeenCalled()
   })
 
   it('validates, then adds today’s entry from Home', async () => {

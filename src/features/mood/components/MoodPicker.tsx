@@ -5,6 +5,8 @@ import { MoodLabel } from './MoodLabel'
 interface MoodPickerProps {
   value: Mood | null
   error?: string
+  /** Ignores changes while leaving the options focusable. */
+  isReadOnly?: boolean
   firstOptionRef?: Ref<HTMLInputElement>
   onChange: (mood: Mood) => void
 }
@@ -12,6 +14,7 @@ interface MoodPickerProps {
 export function MoodPicker({
   value,
   error,
+  isReadOnly = false,
   firstOptionRef,
   onChange,
 }: MoodPickerProps) {
@@ -25,7 +28,7 @@ export function MoodPicker({
         {MOODS.map((mood, index) => (
           <label
             key={mood.value}
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm hover:bg-accent-soft has-checked:border-ink has-checked:font-semibold"
+            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm hover:bg-accent-soft has-checked:border-ink has-checked:font-semibold has-aria-disabled:cursor-not-allowed has-aria-disabled:opacity-60"
           >
             <input
               ref={index === 0 ? firstOptionRef : undefined}
@@ -34,7 +37,10 @@ export function MoodPicker({
               value={mood.value}
               checked={value === mood.value}
               required
-              onChange={() => onChange(mood.value)}
+              aria-disabled={isReadOnly || undefined}
+              onChange={() => {
+                if (!isReadOnly) onChange(mood.value)
+              }}
               className="accent-accent"
             />
             <MoodLabel mood={mood.value} />
