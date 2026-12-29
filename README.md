@@ -1,55 +1,134 @@
-# Daily Journal
+# Dailydots
 
-A calm, private journal with mood tracking: one entry per calendar day.
+Dailydots is a calm, local-first daily journal with mood tracking. It provides
+one editable entry per calendar day and helps users review recent activity and
+writing streaks.
 
-Built with Vite, React, TypeScript, Tailwind CSS, React Router and TanStack Query.
+Built with Vite, React, TypeScript, Tailwind CSS, React Router, and TanStack
+Query.
+
+## Features
+
+- Create and edit one journal entry for today or a past date.
+- Record a mood: Great, Good, Okay, Low, or Rough.
+- Review entries from the journal list or a dedicated entry page.
+- Delete entries with a confirmation dialog.
+- View total entries, current streak, monthly activity, and the last seven
+  days.
+- Use quick date selection while writing.
+- Keep unsaved drafts in place and confirm before discarding changes.
+- Navigate on desktop or mobile with responsive layouts and keyboard-friendly
+  controls.
+
+## Privacy and storage
+
+Entries are stored only in the current browser profile under the
+`dailydots.journal.v1` localStorage key. They are:
+
+- Not encrypted.
+- Not synced between devices or browser profiles.
+- Not backed up by the application.
+- Deleted when site data is cleared for this origin.
+
+Do not use Dailydots for records that require encrypted or externally backed-up
+storage.
+
+## Requirements
+
+- Node.js 22.22 or newer
+- npm
+
+## Getting started
+
+```bash
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite, typically
+`http://localhost:5173`.
+
+To create a production build:
+
+```bash
+npm run build
+npm run preview
+```
+
+The build runs TypeScript project compilation before generating the Vite output
+in `dist/`.
 
 ## Commands
 
-| Command             | Purpose                        |
-| ------------------- | ------------------------------ |
-| `npm install`       | Install dependencies           |
-| `npm run dev`       | Start the development server   |
-| `npm run build`     | Type-check and build to `dist` |
-| `npm test`          | Run the tests                  |
-| `npm run lint`      | Run ESLint                     |
-| `npm run typecheck` | Run TypeScript                 |
-| `npm run format`    | Format with Prettier           |
+| Command                | Purpose                                    |
+| ---------------------- | ------------------------------------------ |
+| `npm install`          | Install dependencies                       |
+| `npm run dev`          | Start the Vite development server          |
+| `npm run build`        | Type-check and build the production bundle |
+| `npm run preview`      | Preview the production build locally       |
+| `npm test`             | Run the Vitest suite once                  |
+| `npm run lint`         | Run ESLint                                 |
+| `npm run typecheck`    | Run TypeScript project checking            |
+| `npm run format`       | Format the repository with Prettier        |
+| `npm run format:check` | Check repository formatting                |
 
-Requires Node.js 22.22 or newer.
+## Application routes
 
-## Pages
+| Path                   | Page                                                |
+| ---------------------- | --------------------------------------------------- |
+| `/`                    | Home, with quick entry creation and journal summary |
+| `/journals`            | Journal list and entry deletion                     |
+| `/journals/:date`      | A single entry                                      |
+| `/new`                 | Create today's entry                                |
+| `/new?date=YYYY-MM-DD` | Create or edit the entry for a selected date        |
 
-| Path              | Page                                             |
-| ----------------- | ------------------------------------------------ |
-| `/`               | Home: today's quick add and a summary            |
-| `/journals`       | My Journals: open, edit and delete entries       |
-| `/journals/:date` | A single entry                                   |
-| `/new?date=`      | Add New Journal: creates, or updates, that day's |
+## Journal rules
 
-## Rules
+- Dates use the browser's local calendar day.
+- New entries may use today or dates after `1900-01-01`, not future dates.
+- Existing entries remain editable when a browser moves to a different time
+  zone.
+- An entry requires a valid mood and non-empty journal text.
+- A date has at most one entry.
+- Saving the same date updates that entry and preserves its original
+  `createdAt` timestamp.
 
-- A day is a calendar day in the browser's local time zone.
-- New entries can be dated today or earlier, back to 1900.
-- An entry needs a mood (Great, Good, Okay, Low, Rough) and some text.
+## Repository structure
 
-## Data
+```text
+src/
+  app/
+    routes/                 Route components and route table
+  components/
+    layout/                 Application shell and navigation
+    ui/                     Shared accessible UI primitives
+  features/
+    journal/
+      components/           Entry and journal UI
+      hooks/                Journal queries and mutations
+      services/             Journal storage contract and implementation
+      tests/                Service and user-flow tests
+    mood/
+      components/           Mood controls and labels
+      types.ts              Mood values and validation
+  hooks/                    Shared application hooks
+  lib/query/                TanStack Query client setup
+  styles/                   Tailwind theme and global styles
+  utils/                    Date helpers
+```
 
-Entries are kept in `localStorage` under `dailydots.journal.v1`. They are not
-encrypted, synced or backed up: anyone using the same browser profile can read
-them, and clearing site data deletes them.
+## Documentation
 
-The UI reaches storage only through `JournalService`
-(`src/features/journal/services/types.ts`).
+- [Architecture](docs/architecture.md)
+- [Data and storage](docs/data-storage.md)
+- [Development](docs/development.md)
 
-### Moving to Supabase
+## Supabase migration
 
-1. Implement `JournalService` with Supabase, using a unique constraint on
-   `(user_id, entry_date)`, upsert in `save`, and Row Level Security.
-2. Export that implementation from `services/journalService.ts`.
-3. Add authentication, and include the user ID in the query key in
-   `hooks/useJournalEntries.ts`.
-4. Review `src/lib/query/queryClient.ts`: retries are off and requests run
-   offline, which suits local data only.
+The application currently has no authentication or Supabase integration. The
+journal UI depends on the `JournalService` contract, so a remote implementation
+can be introduced later without moving storage details into components.
 
-Existing browser entries are not migrated automatically.
+A future migration must include authentication, user-scoped queries, Row Level
+Security, and a unique one-entry-per-day constraint. Existing browser entries
+will not migrate automatically.
