@@ -62,6 +62,22 @@ describe('journal flows', () => {
     expect(document.title).toBe('Add Journal - Dailydots')
   })
 
+  it('uses the entry title for viewing and editing entries', async () => {
+    seed(today, 'Today entry')
+    const user = renderAt(`/journals/${today}`)
+
+    expect(
+      await screen.findByRole('heading', {
+        name: formatEntryDate(today),
+      }),
+    ).toBeInTheDocument()
+    expect(document.title).toBe(`${formatEntryDate(today)} - Dailydots`)
+
+    await user.click(screen.getByRole('link', { name: 'Edit entry' }))
+    await textBox()
+    expect(document.title).toBe('Edit Journal - Dailydots')
+  })
+
   it('shows the character count while writing an entry', async () => {
     const user = renderAt('/new')
     const journalText = await textBox()
