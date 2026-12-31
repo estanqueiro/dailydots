@@ -66,7 +66,7 @@ export function MoodCalendar({ entries }: MoodCalendarProps) {
   return (
     <section
       aria-labelledby="mood-calendar-heading"
-      className="mb-8 border-b border-line pb-8"
+      className="mb-8 max-w-lg border-b border-line pb-8"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="mood-calendar-heading" className="text-xl font-semibold">
@@ -131,7 +131,7 @@ export function MoodCalendar({ entries }: MoodCalendarProps) {
                 key={`empty-${index}`}
                 role="gridcell"
                 aria-hidden="true"
-                className="min-h-16 bg-canvas sm:min-h-24"
+                className="min-h-16 bg-canvas"
               />
             )
           }
@@ -180,7 +180,7 @@ export function MoodCalendar({ entries }: MoodCalendarProps) {
           )
 
           const className =
-            'relative flex min-h-16 min-w-0 flex-col items-start p-1.5 text-left text-xs sm:min-h-24 sm:p-2'
+            'relative flex min-h-16 min-w-0 flex-col items-start p-1.5 text-left text-xs sm:p-2'
 
           return (
             <div
