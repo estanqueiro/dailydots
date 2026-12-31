@@ -12,6 +12,8 @@ Query.
 - Create and edit one journal entry for today or a past date.
 - Record a mood: Great, Good, Okay, Low, or Rough.
 - Review entries from the journal list or a dedicated entry page.
+- Search entry text and filter by mood in My Journals. The choices are kept
+  until the tab is reloaded and are never added to the URL or browser storage.
 - Delete entries with a confirmation dialog.
 - View total entries, current streak, monthly activity, and the last seven
   days.

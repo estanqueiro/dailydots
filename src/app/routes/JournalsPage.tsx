@@ -5,11 +5,15 @@ import { Notice } from '../../components/ui/Notice'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { DeleteEntryDialog } from '../../features/journal/components/DeleteEntryDialog'
 import { JournalData } from '../../features/journal/components/JournalData'
+import { JournalFilterBar } from '../../features/journal/components/JournalFilterBar'
 import { JournalList } from '../../features/journal/components/JournalList'
+import { filterEntries } from '../../features/journal/filterEntries'
+import { useJournalFilters } from '../../features/journal/hooks/useJournalFilters'
 import { formatEntryDate, type EntryDate } from '../../utils/date'
 
 export function JournalsPage() {
   const location = useLocation()
+  const { filters, setFilters } = useJournalFilters()
   const [pendingDate, setPendingDate] = useState<EntryDate | null>(null)
   // Set by the entry page after it deletes an entry and returns here.
   const [deletedDate, setDeletedDate] = useState<EntryDate | null>(() => {
@@ -35,15 +39,29 @@ export function JournalsPage() {
         </Notice>
       )}
       <JournalData>
-        {(entries) =>
-          entries.length === 0 ? (
-            <p className="text-muted">
-              No entries yet. Use Add New Journal to write your first one.
-            </p>
-          ) : (
-            <JournalList entries={entries} onDelete={setPendingDate} />
+        {(entries) => {
+          if (entries.length === 0) {
+            return (
+              <p className="text-muted">
+                No entries yet. Use Add New Journal to write your first one.
+              </p>
+            )
+          }
+          const matches = filterEntries(entries, filters)
+          return (
+            <>
+              <JournalFilterBar
+                filters={filters}
+                matchCount={matches.length}
+                totalCount={entries.length}
+                onChange={setFilters}
+              />
+              {matches.length > 0 && (
+                <JournalList entries={matches} onDelete={setPendingDate} />
+              )}
+            </>
           )
-        }
+        }}
       </JournalData>
       {pendingDate && (
         <DeleteEntryDialog
