@@ -188,6 +188,32 @@ describe('journal flows', () => {
     ])
   })
 
+  it('shows journal moods in a navigable calendar', async () => {
+    seed(today, 'Calendar entry')
+    const user = renderAt('/journals')
+
+    expect(
+      await screen.findByRole('heading', { name: 'Mood calendar' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('grid', {
+        name: `Mood calendar for ${new Intl.DateTimeFormat('en-US', {
+          month: 'long',
+          year: 'numeric',
+        }).format(new Date())}`,
+      }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', {
+        name: new RegExp(`${formatEntryDate(today)}.*Good.*open entry`),
+      }),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Previous month' }))
+    expect(screen.getByRole('button', { name: 'Next month' })).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: 'Today' }))
+  })
+
   it('moves a new draft to another empty date without asking', async () => {
     const user = renderAt('/new')
     await user.type(await textBox(), 'Belongs to yesterday')

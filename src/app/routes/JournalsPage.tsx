@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { DeleteEntryDialog } from '../../features/journal/components/DeleteEntryDialog'
 import { JournalData } from '../../features/journal/components/JournalData'
 import { JournalList } from '../../features/journal/components/JournalList'
+import { MoodCalendar } from '../../features/mood/components/MoodCalendar'
 import { formatEntryDate, type EntryDate } from '../../utils/date'
 
 export function JournalsPage() {
@@ -35,15 +36,18 @@ export function JournalsPage() {
         </Notice>
       )}
       <JournalData>
-        {(entries) =>
-          entries.length === 0 ? (
-            <p className="text-muted">
-              No entries yet. Use Add New Journal to write your first one.
-            </p>
-          ) : (
-            <JournalList entries={entries} onDelete={setPendingDate} />
-          )
-        }
+        {(entries) => (
+          <>
+            <MoodCalendar entries={entries} />
+            {entries.length === 0 ? (
+              <p className="text-muted">
+                No entries yet. Use Add New Journal to write your first one.
+              </p>
+            ) : (
+              <JournalList entries={entries} onDelete={setPendingDate} />
+            )}
+          </>
+        )}
       </JournalData>
       {pendingDate && (
         <DeleteEntryDialog
