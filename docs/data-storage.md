@@ -32,22 +32,25 @@ regenerate it, when the schema changes.
 
 ## Moods
 
-The database stores the value; the emoji and label exist only in the app.
+The database stores the emoji and label together. Application code uses a short
+key instead, and the Supabase services convert between the two with
+`toStoredMood` and `fromStoredMood` from `src/features/mood/types.ts`. Changing a
+mood's emoji or label therefore needs a migration.
 
-| Value        | Shown as      | Converted from |
-| ------------ | ------------- | -------------- |
-| `happy`      | 😊 Happy      | `good`         |
-| `sad`        | 😔 Sad        | `low`          |
-| `calm`       | 😌 Calm       |                |
-| `frustrated` | 😤 Frustrated | `rough`        |
-| `tired`      | 😴 Tired      |                |
-| `excited`    | 🤩 Excited    | `great`        |
-| `anxious`    | 😰 Anxious    |                |
-| `neutral`    | 😐 Neutral    | `okay`         |
+| Stored in `mood` | App key      | Original mood |
+| ---------------- | ------------ | ------------- |
+| `😊 Happy`       | `happy`      | `good`        |
+| `😔 Sad`         | `sad`        | `low`         |
+| `😌 Calm`        | `calm`       |               |
+| `😤 Frustrated`  | `frustrated` | `rough`       |
+| `😴 Tired`       | `tired`      |               |
+| `🤩 Excited`     | `excited`    | `great`       |
+| `😰 Anxious`     | `anxious`    |               |
+| `😐 Neutral`     | `neutral`    | `okay`        |
 
-The `expand_journal_moods` migration converted existing rows from the original
-five moods without changing their `updated_at`. Browser entries from earlier
-versions are converted the same way when they are read.
+The `expand_journal_moods` and `store_mood_emojis` migrations converted existing
+rows without changing their `updated_at`. Browser entries from earlier versions
+use the original moods and are converted to app keys when they are read.
 
 ## Access control
 

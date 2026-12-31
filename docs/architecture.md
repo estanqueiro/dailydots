@@ -68,7 +68,8 @@ The mood feature owns the supported mood values and mood UI.
 
 - `src/features/mood/types.ts` defines the Happy, Sad, Calm, Frustrated, Tired,
   Excited, Anxious, and Neutral values with their emoji, runtime mood
-  validation, and the conversion of the original five moods.
+  validation, the `😊 Happy` form stored in the database, and the conversion of
+  the original five moods.
 - `src/features/mood/components/` renders mood selection, mood labels, and the
   mood calendar. Emoji are hidden from screen readers, which get the label.
 

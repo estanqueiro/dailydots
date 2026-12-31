@@ -41,6 +41,10 @@ describe('local entry import', () => {
       failed: 0,
     })
 
+    expect(requests[0].body).toMatchObject([
+      { mood: '😊 Happy' },
+      { mood: '😊 Happy' },
+    ])
     expect(requests[0].headers.get('Prefer')).toContain(
       'resolution=ignore-duplicates',
     )

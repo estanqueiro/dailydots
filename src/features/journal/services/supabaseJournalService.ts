@@ -2,7 +2,7 @@ import { NetworkError } from '../../../lib/errors'
 import { getSupabase, type DailydotsClient } from '../../../lib/supabase/client'
 import type { Database } from '../../../lib/supabase/database.types'
 import { parseEntryDate, toEntryDate } from '../../../utils/date'
-import { isMood } from '../../mood/types'
+import { fromStoredMood, toStoredMood } from '../../mood/types'
 import type { JournalEntry, JournalEntryInput } from '../types'
 import { JournalConflictError } from './errors'
 import type { JournalService } from './types'
@@ -19,12 +19,13 @@ type EntryRow = Pick<
 >
 
 function toEntry(row: EntryRow): JournalEntry {
-  if (!parseEntryDate(row.entry_date) || !isMood(row.mood)) {
+  const mood = fromStoredMood(row.mood)
+  if (!parseEntryDate(row.entry_date) || !mood) {
     throw new Error('Saved journal data has an unexpected shape')
   }
   return {
     date: row.entry_date,
-    mood: row.mood,
+    mood,
     text: row.content,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -54,7 +55,9 @@ export function createSupabaseJournalService(
       .eq('entry_date', date)
       .maybeSingle()
     if (error) throw toJournalError(error, status)
-    if (data?.mood === mood && data.content === text) return toEntry(data)
+    if (data?.mood === toStoredMood(mood) && data.content === text) {
+      return toEntry(data)
+    }
     throw new JournalConflictError()
   }
 
@@ -84,7 +87,11 @@ export function createSupabaseJournalService(
         }
         const { data, error, status } = await getClient()
           .from(TABLE)
-          .insert({ entry_date: date, mood, content: text })
+          .insert({
+            entry_date: date,
+            mood: toStoredMood(mood),
+            content: text,
+          })
           .select(COLUMNS)
           .single()
         // Unique violation: the day already has an entry.
@@ -95,7 +102,7 @@ export function createSupabaseJournalService(
 
       const { data, error, status } = await getClient()
         .from(TABLE)
-        .update({ mood, content: text })
+        .update({ mood: toStoredMood(mood), content: text })
         .eq('entry_date', date)
         .eq('updated_at', expectedUpdatedAt)
         .select(COLUMNS)

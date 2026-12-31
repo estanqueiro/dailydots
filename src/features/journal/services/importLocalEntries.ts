@@ -1,5 +1,6 @@
 import { getSupabase, type DailydotsClient } from '../../../lib/supabase/client'
 import { NetworkError } from '../../../lib/errors'
+import { toStoredMood } from '../../mood/types'
 import type { JournalEntry } from '../types'
 import { createLocalStorageJournalService } from './localStorageJournalService'
 
@@ -26,7 +27,7 @@ const answeredKey = (userId: string) => `dailydots.journal.import.${userId}`
 function toRow(entry: JournalEntry) {
   return {
     entry_date: entry.date,
-    mood: entry.mood,
+    mood: toStoredMood(entry.mood),
     content: entry.text,
     created_at: entry.createdAt,
     updated_at: entry.updatedAt,

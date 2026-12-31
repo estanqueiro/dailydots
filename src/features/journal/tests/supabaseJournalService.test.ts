@@ -11,7 +11,7 @@ const version = '2026-01-01T10:00:00.123456+00:00'
 function row(entryDate: string, content = 'Saved text') {
   return {
     entry_date: entryDate,
-    mood: 'happy',
+    mood: '😊 Happy',
     content,
     created_at: version,
     updated_at: version,
@@ -60,7 +60,12 @@ describe('Supabase journal service', () => {
 
     await expect(
       service.save({ ...input, expectedUpdatedAt: null }),
-    ).resolves.toMatchObject({ text: 'Mine', updatedAt: version })
+    ).resolves.toMatchObject({
+      mood: 'happy',
+      text: 'Mine',
+      updatedAt: version,
+    })
+    expect(fake.requests[0].body).toMatchObject({ mood: '😊 Happy' })
   })
 
   it('tells apart being unreachable from being refused', async () => {
