@@ -20,10 +20,14 @@ const today = toEntryDate(new Date())
 const yesterday = addDays(today, -1)
 const earlier = addDays(today, -2)
 
-function seed(date: string, text: string): void {
+function seed(
+  date: string,
+  text: string,
+  mood: JournalEntry['mood'] = 'good',
+): void {
   const entry: JournalEntry = {
     date,
-    mood: 'good',
+    mood,
     text,
     createdAt: '2020-01-01T00:00:00.000Z',
     updatedAt: '2020-01-01T00:00:00.000Z',
@@ -368,6 +372,34 @@ describe('journal flows', () => {
     expect(storedEntries()).toEqual([])
   })
 
+  it('shows each journal entry date, mood, and full text in the list', async () => {
+    const fullText =
+      'A longer reflection that should stay visible.\nA second paragraph with more detail.'
+    seed(yesterday, fullText)
+    seed(earlier, 'Another complete journal entry')
+    renderAt('/journals')
+
+    const entries = await screen.findByRole('list', { name: 'Journal entries' })
+    const firstEntry = within(entries).getAllByRole('listitem')[0]
+    expect(
+      within(firstEntry).getByRole('heading', {
+        name: formatEntryDate(yesterday),
+      }),
+    ).toBeInTheDocument()
+    expect(within(firstEntry).getByText('Good')).toBeInTheDocument()
+    const entryText = within(firstEntry).getByText(/A longer reflection/)
+    expect(entryText).toHaveClass('whitespace-pre-wrap')
+    expect(entryText.textContent).toBe(fullText)
+    expect(
+      within(entries).getByRole('heading', {
+        name: formatEntryDate(earlier),
+      }),
+    ).toBeInTheDocument()
+    expect(
+      within(entries).getByText('Another complete journal entry'),
+    ).toBeInTheDocument()
+  })
+
   it('returns to the list after deleting from the entry page', async () => {
     seed(yesterday, 'Full text of the day')
     const user = renderAt(`/journals/${yesterday}`)
@@ -382,5 +414,78 @@ describe('journal flows', () => {
 
     expect(await screen.findByText(/Deleted the entry for/)).toBeInTheDocument()
     expect(storedEntries()).toEqual([])
+  })
+
+  it('searches entry text and filters by mood', async () => {
+    seed(today, 'Walked in the PARK', 'good')
+    seed(yesterday, 'Rainy walk home', 'low')
+    seed(earlier, 'Quiet evening', 'low')
+    const user = renderAt('/journals')
+    const search = await screen.findByRole('searchbox', {
+      name: 'Search entries',
+    })
+    const mood = screen.getByRole('combobox', { name: 'Mood' })
+    const shownTexts = () =>
+      screen
+        .queryAllByText(/park|rainy|quiet/i)
+        .map((element) => element.textContent)
+
+    await user.type(search, '  park ')
+    expect(shownTexts()).toEqual(['Walked in the PARK'])
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Showing 1 of 3 entries',
+    )
+
+    await user.clear(search)
+    await user.selectOptions(mood, 'Low')
+    expect(shownTexts()).toEqual(['Rainy walk home', 'Quiet evening'])
+
+    await user.type(search, 'walk')
+    expect(shownTexts()).toEqual(['Rainy walk home'])
+  })
+
+  it('offers to clear filters that match nothing', async () => {
+    seed(today, 'Walked in the park')
+    const user = renderAt('/journals')
+    const search = await screen.findByRole('searchbox', {
+      name: 'Search entries',
+    })
+
+    await user.type(search, 'mountain')
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'No entries match your search.',
+    )
+    expect(screen.queryByRole('list', { name: 'Journal entries' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(search).toHaveValue('')
+    expect(search).toHaveFocus()
+    expect(screen.getByText('Walked in the park')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull()
+  })
+
+  it('remembers filters after visiting an entry', async () => {
+    seed(today, 'Walked in the park')
+    seed(yesterday, 'Quiet evening', 'low')
+    const user = renderAt('/journals')
+
+    await user.type(
+      await screen.findByRole('searchbox', { name: 'Search entries' }),
+      'park',
+    )
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Mood' }),
+      'Good',
+    )
+    await user.click(screen.getByRole('link', { name: /^Open entry for/ }))
+    await user.click(
+      await screen.findByRole('link', { name: 'Back to My Journals' }),
+    )
+
+    expect(
+      await screen.findByRole('searchbox', { name: 'Search entries' }),
+    ).toHaveValue('park')
+    expect(screen.getByRole('combobox', { name: 'Mood' })).toHaveValue('good')
+    expect(screen.queryByText('Quiet evening')).toBeNull()
   })
 })

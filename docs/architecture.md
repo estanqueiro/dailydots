@@ -23,8 +23,8 @@ localStorage implementation
 ## Entry points
 
 - `src/main.tsx` creates the React root and browser router.
-- `src/app/App.tsx` installs the TanStack Query provider and storage-change
-  listener.
+- `src/app/App.tsx` installs the TanStack Query provider, the journal filters
+  provider, and the storage-change listener.
 - `src/app/routes/routes.tsx` defines the application's route table.
 - `src/components/layout/AppLayout.tsx` provides navigation, page focus handling,
   page titles, and the skip-to-content link.
@@ -39,6 +39,11 @@ and tests.
 - `src/features/journal/types.ts` defines entries and drafts.
 - `src/features/journal/hooks/useJournalEntries.ts` exposes list, save, delete,
   and external-change operations.
+- `src/features/journal/filterEntries.ts` matches entries against the search
+  text and mood filter.
+- `src/features/journal/hooks/useJournalFilters.ts` and
+  `src/features/journal/components/JournalFiltersProvider.tsx` hold those filters
+  in memory.
 - `src/features/journal/services/types.ts` defines the storage contract.
 - `src/features/journal/services/journalService.ts` selects the active service
   implementation.
@@ -66,6 +71,13 @@ behavior.
 Route components use `useJournalEntries`. TanStack Query calls
 `journalService.list()` and stores the result under the
 `['journal', 'entries']` query key.
+
+### Searching and filtering entries
+
+My Journals filters the already loaded list in the browser. The filters live in
+React context above the router, so they survive navigation but not a reload.
+Search text can quote private journal content, so it is kept out of the URL and
+browser storage.
 
 ### Saving entries
 
