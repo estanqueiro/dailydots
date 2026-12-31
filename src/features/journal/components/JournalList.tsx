@@ -11,18 +11,23 @@ interface JournalListProps {
 
 export function JournalList({ entries, onDelete }: JournalListProps) {
   return (
-    <ul className="divide-y divide-line border-y border-line">
+    <ul aria-label="Journal entries" className="grid gap-4 md:grid-cols-2">
       {entries.map((entry) => {
         const date = formatEntryDate(entry.date)
         return (
-          <li key={entry.date} className="py-5">
-            <article>
+          <li
+            key={entry.date}
+            className="rounded-lg border border-line bg-surface p-5"
+          >
+            <article className="flex h-full flex-col">
               <h2 className="font-semibold">{date}</h2>
-              <p className="mt-1 text-sm text-muted">
+              <p className="mt-2 text-sm text-muted">
                 <MoodLabel mood={entry.mood} />
               </p>
-              <p className="mt-2 line-clamp-2 break-words">{entry.text}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <p className="mt-4 flex-1 whitespace-pre-wrap break-words">
+                {entry.text}
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
                 <Link
                   to={`/journals/${entry.date}`}
                   aria-label={`Open entry for ${date}`}

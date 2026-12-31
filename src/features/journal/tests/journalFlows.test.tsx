@@ -342,6 +342,34 @@ describe('journal flows', () => {
     expect(storedEntries()).toEqual([])
   })
 
+  it('shows each journal entry date, mood, and full text in the list', async () => {
+    const fullText =
+      'A longer reflection that should stay visible.\nA second paragraph with more detail.'
+    seed(yesterday, fullText)
+    seed(earlier, 'Another complete journal entry')
+    renderAt('/journals')
+
+    const entries = await screen.findByRole('list', { name: 'Journal entries' })
+    const firstEntry = within(entries).getAllByRole('listitem')[0]
+    expect(
+      within(firstEntry).getByRole('heading', {
+        name: formatEntryDate(yesterday),
+      }),
+    ).toBeInTheDocument()
+    expect(within(firstEntry).getByText('Good')).toBeInTheDocument()
+    const entryText = within(firstEntry).getByText(/A longer reflection/)
+    expect(entryText).toHaveClass('whitespace-pre-wrap')
+    expect(entryText.textContent).toBe(fullText)
+    expect(
+      within(entries).getByRole('heading', {
+        name: formatEntryDate(earlier),
+      }),
+    ).toBeInTheDocument()
+    expect(
+      within(entries).getByText('Another complete journal entry'),
+    ).toBeInTheDocument()
+  })
+
   it('returns to the list after deleting from the entry page', async () => {
     seed(yesterday, 'Full text of the day')
     const user = renderAt(`/journals/${yesterday}`)
