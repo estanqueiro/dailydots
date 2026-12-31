@@ -11,14 +11,14 @@ const version = '2026-01-01T10:00:00.123456+00:00'
 function row(entryDate: string, content = 'Saved text') {
   return {
     entry_date: entryDate,
-    mood: 'good',
+    mood: 'happy',
     content,
     created_at: version,
     updated_at: version,
   }
 }
 
-const input = { date: today, mood: 'good', text: 'Mine' } as const
+const input = { date: today, mood: 'happy', text: 'Mine' } as const
 
 describe('Supabase journal service', () => {
   it('reads every page of entries', async () => {

@@ -164,16 +164,13 @@ export function MoodCalendar({ entries }: MoodCalendarProps) {
               </span>
               {mood ? (
                 <span
-                  className="mt-auto flex max-w-full items-center gap-1 text-[10px] font-medium sm:text-xs"
+                  className="mt-auto flex w-full flex-col items-center text-[10px] font-medium"
                   aria-hidden="true"
                 >
-                  <span
-                    className={clsx(
-                      'size-2 shrink-0 rounded-full sm:size-2.5',
-                      mood.dotClass,
-                    )}
-                  />
-                  <span className="truncate">{mood.label}</span>
+                  <span className="text-base leading-5">{mood.emoji}</span>
+                  <span className="hidden max-w-full truncate sm:block">
+                    {mood.label}
+                  </span>
                 </span>
               ) : null}
             </>
@@ -226,10 +223,7 @@ export function MoodCalendar({ entries }: MoodCalendarProps) {
       >
         {MOODS.map((mood) => (
           <li key={mood.value} className="flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className={clsx('size-2.5 rounded-full', mood.dotClass)}
-            />
+            <span aria-hidden="true">{mood.emoji}</span>
             {mood.label}
           </li>
         ))}

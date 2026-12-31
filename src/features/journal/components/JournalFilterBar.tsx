@@ -68,8 +68,13 @@ export function JournalFilterBar({
           >
             <option value="all">All moods</option>
             {MOODS.map((mood) => (
-              <option key={mood.value} value={mood.value}>
-                {mood.label}
+              // The label keeps screen readers from reading the emoji's name.
+              <option
+                key={mood.value}
+                value={mood.value}
+                aria-label={mood.label}
+              >
+                {`${mood.emoji} ${mood.label}`}
               </option>
             ))}
           </select>

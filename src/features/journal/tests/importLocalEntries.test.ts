@@ -9,7 +9,7 @@ import { createFakeSupabase, json, type FakeRequest } from './fakeSupabase'
 const stored = JSON.stringify(
   ['2026-01-01', '2026-01-02'].map((date) => ({
     date,
-    mood: 'good',
+    mood: 'happy',
     text: `Entry ${date}`,
     createdAt: '2026-01-02T00:00:00.000Z',
     updatedAt: '2026-01-02T00:00:00.000Z',

@@ -23,7 +23,7 @@ const earlier = addDays(today, -2)
 function seed(
   date: string,
   text: string,
-  mood: JournalEntry['mood'] = 'good',
+  mood: JournalEntry['mood'] = 'happy',
 ): void {
   const entry: JournalEntry = {
     date,
@@ -104,16 +104,16 @@ describe('journal flows', () => {
     const save = screen.getByRole('button', { name: 'Save entry' })
 
     const moodGroup = screen.getByRole('radiogroup', { name: 'Mood' })
-    const great = screen.getByRole('radio', { name: 'Great' })
-    expect(great).toBeValid()
+    const happy = screen.getByRole('radio', { name: 'Happy' })
+    expect(happy).toBeValid()
     expect(moodGroup).toBeValid()
 
     await user.click(save)
-    expect(great).toHaveFocus()
+    expect(happy).toHaveFocus()
     expect(moodGroup).toHaveAttribute('aria-invalid', 'true')
     expect(moodGroup).toHaveAccessibleDescription('Choose a mood.')
 
-    await user.click(screen.getByRole('radio', { name: 'Good' }))
+    await user.click(screen.getByRole('radio', { name: 'Calm' }))
     await user.type(journalText, '   ')
     await user.click(save)
 
@@ -130,7 +130,7 @@ describe('journal flows', () => {
     const onSubmit = vi.fn()
     render(
       <JournalEntryForm
-        values={{ mood: 'good', text: 'In flight' }}
+        values={{ mood: 'happy', text: 'In flight' }}
         submitLabel="Save entry"
         isSaving
         saveAttempt={1}
@@ -143,7 +143,7 @@ describe('journal flows', () => {
     const save = screen.getByRole('button', { name: 'Saving…' })
 
     await user.type(journalText, ' more')
-    await user.click(screen.getByRole('radio', { name: 'Low' }))
+    await user.click(screen.getByRole('radio', { name: 'Sad' }))
     await user.click(save)
 
     expect(screen.getByRole('status')).toHaveTextContent('Saving entry')
@@ -151,7 +151,7 @@ describe('journal flows', () => {
     expect(save).toBeEnabled()
     expect(save).toHaveAttribute('aria-disabled', 'true')
     expect(journalText).toHaveAttribute('readonly')
-    expect(screen.getByRole('radio', { name: 'Good' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Happy' })).toBeChecked()
     expect(onChange).not.toHaveBeenCalled()
     expect(onSubmit).not.toHaveBeenCalled()
   })
@@ -164,13 +164,13 @@ describe('journal flows', () => {
     expect(screen.getByText('Choose a mood.')).toBeInTheDocument()
     expect(storedEntries()).toEqual([])
 
-    await user.click(screen.getByRole('radio', { name: 'Great' }))
+    await user.click(screen.getByRole('radio', { name: 'Excited' }))
     await user.type(await textBox(), 'A quiet day')
     await user.click(save)
 
     expect(await screen.findByText('Entry saved.')).toHaveFocus()
     expect(storedEntries()).toMatchObject([
-      { date: today, mood: 'great', text: 'A quiet day' },
+      { date: today, mood: 'excited', text: 'A quiet day' },
     ])
   })
 
@@ -208,7 +208,7 @@ describe('journal flows', () => {
     ).toBeInTheDocument()
     expect(
       screen.getByRole('link', {
-        name: new RegExp(`${formatEntryDate(today)}.*Good.*open entry`),
+        name: new RegExp(`${formatEntryDate(today)}.*Happy.*open entry`),
       }),
     ).toBeInTheDocument()
 
@@ -341,7 +341,7 @@ describe('journal flows', () => {
     })
     const user = renderAt('/new')
     await user.type(await textBox(), 'Do not lose me')
-    await user.click(screen.getByRole('radio', { name: 'Low' }))
+    await user.click(screen.getByRole('radio', { name: 'Sad' }))
     await user.click(screen.getByRole('button', { name: 'Save entry' }))
 
     const firstAlert = await screen.findByRole('alert')
@@ -385,7 +385,7 @@ describe('journal flows', () => {
         name: formatEntryDate(yesterday),
       }),
     ).toBeInTheDocument()
-    expect(within(firstEntry).getByText('Good')).toBeInTheDocument()
+    expect(within(firstEntry).getByText('Happy')).toBeInTheDocument()
     const entryText = within(firstEntry).getByText(/A longer reflection/)
     expect(entryText).toHaveClass('whitespace-pre-wrap')
     expect(entryText.textContent).toBe(fullText)
@@ -416,9 +416,9 @@ describe('journal flows', () => {
   })
 
   it('searches entry text and filters by mood', async () => {
-    seed(today, 'Walked in the PARK', 'good')
-    seed(yesterday, 'Rainy walk home', 'low')
-    seed(earlier, 'Quiet evening', 'low')
+    seed(today, 'Walked in the PARK', 'happy')
+    seed(yesterday, 'Rainy walk home', 'sad')
+    seed(earlier, 'Quiet evening', 'sad')
     const user = renderAt('/journals')
     const search = await screen.findByRole('searchbox', {
       name: 'Search entries',
@@ -436,7 +436,7 @@ describe('journal flows', () => {
     )
 
     await user.clear(search)
-    await user.selectOptions(mood, 'Low')
+    await user.selectOptions(mood, 'sad')
     expect(shownTexts()).toEqual(['Rainy walk home', 'Quiet evening'])
 
     await user.type(search, 'walk')
@@ -465,7 +465,7 @@ describe('journal flows', () => {
 
   it('remembers filters after visiting an entry', async () => {
     seed(today, 'Walked in the park')
-    seed(yesterday, 'Quiet evening', 'low')
+    seed(yesterday, 'Quiet evening', 'sad')
     const user = renderAt('/journals')
 
     await user.type(
@@ -474,7 +474,7 @@ describe('journal flows', () => {
     )
     await user.selectOptions(
       screen.getByRole('combobox', { name: 'Mood' }),
-      'Good',
+      'happy',
     )
     await user.click(screen.getByRole('link', { name: /^Open entry for/ }))
     await user.click(
@@ -484,7 +484,7 @@ describe('journal flows', () => {
     expect(
       await screen.findByRole('searchbox', { name: 'Search entries' }),
     ).toHaveValue('park')
-    expect(screen.getByRole('combobox', { name: 'Mood' })).toHaveValue('good')
+    expect(screen.getByRole('combobox', { name: 'Mood' })).toHaveValue('happy')
     expect(screen.queryByText('Quiet evening')).toBeNull()
   })
 })

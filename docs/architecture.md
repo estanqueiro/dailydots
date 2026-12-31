@@ -66,9 +66,11 @@ only once there is a user, and `useUserId` exposes its id for query keys.
 
 The mood feature owns the supported mood values and mood UI.
 
-- `src/features/mood/types.ts` defines the Great, Good, Okay, Low, and Rough
-  values and runtime mood validation.
-- `src/features/mood/components/` renders mood selection and mood labels.
+- `src/features/mood/types.ts` defines the Happy, Sad, Calm, Frustrated, Tired,
+  Excited, Anxious, and Neutral values with their emoji, runtime mood
+  validation, and the conversion of the original five moods.
+- `src/features/mood/components/` renders mood selection, mood labels, and the
+  mood calendar. Emoji are hidden from screen readers, which get the label.
 
 ### Shared application code
 

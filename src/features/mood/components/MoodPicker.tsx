@@ -30,11 +30,11 @@ export function MoodPicker({
       aria-describedby={error ? errorId : undefined}
     >
       <legend className="text-sm font-medium">Mood</legend>
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {MOODS.map((mood, index) => (
           <label
             key={mood.value}
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm hover:bg-accent-soft has-checked:border-ink has-checked:font-semibold has-aria-disabled:cursor-not-allowed has-aria-disabled:opacity-60"
+            className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-line bg-surface px-2 text-sm hover:bg-accent-soft has-checked:border-accent has-checked:bg-accent-soft has-checked:font-semibold has-checked:text-accent has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent has-aria-disabled:cursor-not-allowed has-aria-disabled:opacity-60"
           >
             <input
               ref={index === 0 ? firstOptionRef : undefined}
@@ -46,7 +46,7 @@ export function MoodPicker({
               onChange={() => {
                 if (!isReadOnly) onChange(mood.value)
               }}
-              className="accent-accent"
+              className="sr-only"
             />
             <MoodLabel mood={mood.value} />
           </label>

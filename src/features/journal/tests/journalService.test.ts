@@ -15,19 +15,19 @@ describe('localStorage journal service', () => {
     const first = await service.save({
       ...newEntry,
       date: today,
-      mood: 'okay',
+      mood: 'neutral',
       text: 'Morning',
     })
     await service.save({
       date: today,
-      mood: 'good',
+      mood: 'happy',
       text: 'Evening',
       expectedUpdatedAt: first.updatedAt,
     })
 
     await expect(service.list()).resolves.toEqual([
       expect.objectContaining({
-        mood: 'good',
+        mood: 'happy',
         text: 'Evening',
         createdAt: first.createdAt,
       }),
@@ -36,7 +36,7 @@ describe('localStorage journal service', () => {
 
   it('refuses to replace a version the writer has not seen', async () => {
     const service = createLocalStorageJournalService()
-    const entry = { ...newEntry, date: today, mood: 'good' } as const
+    const entry = { ...newEntry, date: today, mood: 'happy' } as const
     await service.save({ ...entry, text: 'From the other tab' })
 
     await expect(service.save({ ...entry, text: 'Mine' })).rejects.toThrow(
@@ -54,7 +54,7 @@ describe('localStorage journal service', () => {
       service.save({
         ...newEntry,
         date: addDays(today, 1),
-        mood: 'good',
+        mood: 'happy',
         text: 'Soon',
       }),
     ).rejects.toThrow('future')
@@ -65,8 +65,34 @@ describe('localStorage journal service', () => {
     const service = createLocalStorageJournalService()
 
     await expect(
-      service.save({ ...newEntry, date: today, mood: 'good', text: 'New' }),
+      service.save({ ...newEntry, date: today, mood: 'happy', text: 'New' }),
     ).rejects.toThrow()
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{damaged')
+  })
+
+  it('reads entries saved with the original moods as current moods', async () => {
+    const moods = ['great', 'good', 'okay', 'low', 'rough']
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(
+        moods.map((mood, index) => ({
+          date: addDays(today, -index),
+          mood,
+          text: 'Earlier version',
+          createdAt: '2026-01-02T00:00:00.000Z',
+          updatedAt: '2026-01-02T00:00:00.000Z',
+        })),
+      ),
+    )
+
+    const entries = await createLocalStorageJournalService().list()
+
+    expect(entries.map((entry) => entry.mood)).toEqual([
+      'excited',
+      'happy',
+      'neutral',
+      'sad',
+      'frustrated',
+    ])
   })
 })

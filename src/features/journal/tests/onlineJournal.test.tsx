@@ -28,7 +28,7 @@ function saveElsewhere(text: string): void {
   window.localStorage.setItem(
     STORAGE_KEY,
     JSON.stringify([
-      { date: today, mood: 'low', text, createdAt: updatedAt, updatedAt },
+      { date: today, mood: 'sad', text, createdAt: updatedAt, updatedAt },
     ]),
   )
   act(() => {
@@ -38,7 +38,7 @@ function saveElsewhere(text: string): void {
 
 async function write(user: ReturnType<typeof userEvent.setup>, text: string) {
   await user.type(await textBox(), text)
-  await user.click(screen.getByRole('radio', { name: 'Great' }))
+  await user.click(screen.getByRole('radio', { name: 'Excited' }))
 }
 
 describe('saving over an entry changed elsewhere', () => {
@@ -87,7 +87,7 @@ describe('saving over an entry changed elsewhere', () => {
     // No storage event, so the conflict is first noticed by the save itself.
     await journalService.save({
       date: today,
-      mood: 'low',
+      mood: 'sad',
       text: 'Theirs',
       expectedUpdatedAt: null,
     })

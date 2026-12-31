@@ -11,12 +11,6 @@
   --color-accent-soft: #e9f0f4;
   --color-danger: #a13a2f;
   --color-success: #2b6343;
-
-  --color-mood-great: #3f7d58;
-  --color-mood-good: #6f8f3f;
-  --color-mood-okay: #a8872f;
-  --color-mood-low: #54759a;
-  --color-mood-rough: #a4604f;
 }
 
 @layer base {

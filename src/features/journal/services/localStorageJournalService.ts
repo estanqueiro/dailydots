@@ -3,7 +3,7 @@ import {
   toEntryDate,
   type EntryDate,
 } from '../../../utils/date'
-import { isMood } from '../../mood/types'
+import { isMood, upgradeMood } from '../../mood/types'
 import type { JournalEntry, JournalEntryInput } from '../types'
 import { JournalConflictError } from './errors'
 import type { JournalService } from './types'
@@ -29,6 +29,12 @@ function isJournalEntry(value: unknown): value is JournalEntry {
   )
 }
 
+function upgradeEntry(value: unknown): unknown {
+  return typeof value === 'object' && value !== null && 'mood' in value
+    ? { ...value, mood: upgradeMood(value.mood) }
+    : value
+}
+
 // Throws instead of falling back to an empty journal, so that unreadable data
 // is never overwritten by the next save.
 function parseEntries(raw: string): Map<EntryDate, JournalEntry> {
@@ -39,11 +45,12 @@ function parseEntries(raw: string): Map<EntryDate, JournalEntry> {
     // The parser's message can quote journal text, so it is not propagated.
     throw new Error('Stored journal data is not valid JSON')
   }
-  if (!Array.isArray(data) || !data.every(isJournalEntry)) {
+  const upgraded = Array.isArray(data) ? data.map(upgradeEntry) : null
+  if (!upgraded?.every(isJournalEntry)) {
     throw new Error('Stored journal data has an unexpected shape')
   }
-  const entries = new Map(data.map((entry) => [entry.date, entry]))
-  if (entries.size !== data.length) {
+  const entries = new Map(upgraded.map((entry) => [entry.date, entry]))
+  if (entries.size !== upgraded.length) {
     throw new Error('Stored journal data has more than one entry for a day')
   }
   return entries

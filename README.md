@@ -10,7 +10,8 @@ and Supabase.
 ## Features
 
 - Create and edit one journal entry for today or a past date.
-- Record a mood: Great, Good, Okay, Low, or Rough.
+- Record a mood: 😊 Happy, 😔 Sad, 😌 Calm, 😤 Frustrated, 😴 Tired,
+  🤩 Excited, 😰 Anxious, or 😐 Neutral.
 - Review entries from the journal list or a dedicated entry page.
 - Search entry text and filter by mood in My Journals. The choices are kept
   until the tab is reloaded and are never added to the URL or browser storage.

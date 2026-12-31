@@ -17,7 +17,7 @@ implementation is selected in
 | `id`         | `uuid`        | Primary key                                       |
 | `user_id`    | `uuid`        | Defaults to `auth.uid()`; references `auth.users` |
 | `entry_date` | `date`        | `1900-01-01` or later, not in the future          |
-| `mood`       | `text`        | `great`, `good`, `okay`, `low`, or `rough`        |
+| `mood`       | `text`        | One of the values under [Moods](#moods)           |
 | `content`    | `text`        | Must contain a non-whitespace character           |
 | `created_at` | `timestamptz` | Initial creation                                  |
 | `updated_at` | `timestamptz` | Set by a trigger on every update                  |
@@ -29,6 +29,25 @@ because a writer's local date can be ahead of UTC.
 The TypeScript entry model is in `src/features/journal/types.ts`, and the table
 types are in `src/lib/supabase/database.types.ts`. Update the latter by hand, or
 regenerate it, when the schema changes.
+
+## Moods
+
+The database stores the value; the emoji and label exist only in the app.
+
+| Value        | Shown as      | Converted from |
+| ------------ | ------------- | -------------- |
+| `happy`      | 😊 Happy      | `good`         |
+| `sad`        | 😔 Sad        | `low`          |
+| `calm`       | 😌 Calm       |                |
+| `frustrated` | 😤 Frustrated | `rough`        |
+| `tired`      | 😴 Tired      |                |
+| `excited`    | 🤩 Excited    | `great`        |
+| `anxious`    | 😰 Anxious    |                |
+| `neutral`    | 😐 Neutral    | `okay`         |
+
+The `expand_journal_moods` migration converted existing rows from the original
+five moods without changing their `updated_at`. Browser entries from earlier
+versions are converted the same way when they are read.
 
 ## Access control
 

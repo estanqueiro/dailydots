@@ -15,7 +15,7 @@ The interface should feel:
 - Consistent across journal entries, mood tracking, settings, and authentication.
 - Familiar on desktop while remaining comfortable on mobile.
 
-Do not use emoji in UI text, labels, buttons, empty states, notifications, icons, or decorative content. Use accessible text labels or the project's icon system instead.
+Do not use emoji in UI text, labels, buttons, empty states, notifications, icons, or decorative content. Use accessible text labels or the project's icon system instead. The one exception is moods: each mood shows its emoji beside its text label.
 
 Do not use purple gradients. Avoid gradients by default; use solid, restrained colors and subtle borders to establish hierarchy.
 
@@ -56,6 +56,7 @@ Do not use purple gradients. Avoid gradients by default; use solid, restrained c
 ## Mood Tracking
 
 - Present mood choices with text labels and accessible names.
+- Show each mood's emoji from `src/features/mood/types.ts`, and hide it from assistive technology so that only the label is announced. Where space is too tight for the label, such as calendar days on small screens, keep a visible mood key and an accessible name.
 - Use gentle, distinguishable color accents only as supporting context.
 - Provide non-color cues such as labels, selected states, borders, or patterns.
 - Keep mood history readable at a glance without introducing a visually noisy chart.
