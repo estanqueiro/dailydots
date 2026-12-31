@@ -7,6 +7,7 @@ import { formatEntryDate } from '../../../utils/date'
 import { MoodLabel } from '../../mood/components/MoodLabel'
 import { useEntryDraft } from '../hooks/useEntryDraft'
 import { useSaveEntry } from '../hooks/useJournalEntries'
+import { toSaveFailure } from '../services/errors'
 import type { JournalEntry } from '../types'
 import { JournalEntryForm } from './JournalEntryForm'
 import { UnsavedChangesGuard } from './UnsavedChangesGuard'
@@ -19,6 +20,7 @@ export function QuickAdd({ entries }: QuickAddProps) {
   const today = useToday()
   // Writing that began before midnight stays with the day it began.
   const [startedOn, setStartedOn] = useState<string | null>(null)
+  const [usedSaved, setUsedSaved] = useState(false)
   const date = startedOn ?? today
   const saved = entries.find((entry) => entry.date === date)
   const draft = useEntryDraft(date, saved)
@@ -38,6 +40,9 @@ export function QuickAdd({ entries }: QuickAddProps) {
           Entry saved.
         </Notice>
       )}
+      {usedSaved && saved && !draft.isDirty && (
+        <Notice takeFocus>Showing the saved version.</Notice>
+      )}
       {saved && !draft.isDirty ? (
         <article className="rounded-lg border border-line bg-surface p-5">
           <p className="text-sm text-muted">
@@ -55,9 +60,9 @@ export function QuickAdd({ entries }: QuickAddProps) {
         </article>
       ) : (
         <>
-          {saved && (
+          {saved && !draft.hasConflict && (
             <Notice>
-              An entry for this day was saved elsewhere. Saving will replace it.
+              An entry for this day is already saved. Saving will replace it.
             </Notice>
           )}
           <JournalEntryForm
@@ -65,15 +70,37 @@ export function QuickAdd({ entries }: QuickAddProps) {
             rows={5}
             submitLabel="Save entry"
             isSaving={saveEntry.isPending}
-            hasSaveFailed={saveEntry.isError}
+            saveFailure={toSaveFailure(saveEntry.error)}
+            conflict={
+              draft.hasConflict
+                ? {
+                    saved,
+                    onKeepDraft: () => {
+                      draft.rebase()
+                      saveEntry.reset()
+                    },
+                    onDiscardDraft: () => {
+                      draft.discard()
+                      saveEntry.reset()
+                      setStartedOn(null)
+                      setUsedSaved(true)
+                    },
+                  }
+                : undefined
+            }
             saveAttempt={saveEntry.submittedAt}
             onChange={(values) => {
               setStartedOn(date)
+              setUsedSaved(false)
               draft.setValues(values)
             }}
             onSubmit={(values) =>
               saveEntry.mutate(
-                { date, ...values },
+                {
+                  date,
+                  ...values,
+                  expectedUpdatedAt: draft.expectedUpdatedAt,
+                },
                 {
                   onSuccess: () => {
                     draft.discard()

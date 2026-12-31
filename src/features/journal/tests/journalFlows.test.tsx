@@ -133,7 +133,6 @@ describe('journal flows', () => {
         values={{ mood: 'good', text: 'In flight' }}
         submitLabel="Save entry"
         isSaving
-        hasSaveFailed={false}
         saveAttempt={1}
         onChange={onChange}
         onSubmit={onSubmit}

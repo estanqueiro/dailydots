@@ -3,9 +3,9 @@
 ## Runtime overview
 
 Dailydots is a client-side React application built with Vite. The browser loads
-the application shell, React Router resolves a route, TanStack Query fetches
-entries through a feature service, and the localStorage service persists entries
-for the current browser profile.
+the application shell, a session gate establishes a Supabase user, React Router
+resolves a route, and TanStack Query fetches entries through a feature service
+backed by Supabase.
 
 ```text
 Route component
@@ -17,14 +17,17 @@ TanStack Query hook
 JournalService
     |
     v
-localStorage implementation
+Supabase implementation
+    |
+    v
+journal_entries table (Row Level Security)
 ```
 
 ## Entry points
 
 - `src/main.tsx` creates the React root and browser router.
-- `src/app/App.tsx` installs the TanStack Query provider, the journal filters
-  provider, and the storage-change listener.
+- `src/app/App.tsx` installs the TanStack Query provider, the session gate, the
+  journal filters provider, and the external-change listener.
 - `src/app/routes/routes.tsx` defines the application's route table.
 - `src/components/layout/AppLayout.tsx` provides navigation, page focus handling,
   page titles, and the skip-to-content link.
@@ -47,8 +50,17 @@ and tests.
 - `src/features/journal/services/types.ts` defines the storage contract.
 - `src/features/journal/services/journalService.ts` selects the active service
   implementation.
-- `src/features/journal/services/localStorageJournalService.ts` implements
-  browser persistence and validation.
+- `src/features/journal/services/supabaseJournalService.ts` reads and writes
+  Supabase and detects conflicting saves.
+- `src/features/journal/services/localStorageJournalService.ts` reads entries
+  from earlier versions and serves as the test double.
+- `src/features/journal/services/importLocalEntries.ts` copies those entries to
+  Supabase.
+
+### Auth
+
+`src/features/auth` owns the anonymous session. `SessionGate` renders the app
+only once there is a user, and `useUserId` exposes its id for query keys.
 
 ### Mood
 
@@ -70,7 +82,7 @@ behavior.
 
 Route components use `useJournalEntries`. TanStack Query calls
 `journalService.list()` and stores the result under the
-`['journal', 'entries']` query key.
+`['journal', 'entries', userId]` query key.
 
 ### Searching and filtering entries
 
@@ -81,20 +93,22 @@ browser storage.
 
 ### Saving entries
 
-The editor validates mood and text, then calls `useSaveEntry`. The mutation calls
-`journalService.save()` and invalidates the journal list on success. The editor
-does not directly access localStorage.
+The editor validates mood and text, then calls `useSaveEntry` with the
+`updatedAt` of the version the writing started from. The mutation calls
+`journalService.save()`, puts the result in the cache, and refetches the list.
+If the entry has since changed or been deleted, the form shows both versions and
+waits for the writer to choose. The editor does not access Supabase directly.
 
 ### Deleting entries
 
 The entry and journal list pages open a confirmation dialog. Confirmation calls
-`useDeleteEntry`, then invalidates the journal list and routes back to the
-journal list or refreshes the current list state.
+`useDeleteEntry`, which removes the entry from the cache, refetches the list, and
+routes back to the journal list or refreshes the current list state.
 
-### Cross-tab changes
+### Changes from elsewhere
 
-The localStorage service subscribes to the browser `storage` event. `App`
-invalidates the journal query when another tab changes the same storage key.
+TanStack Query refetches the list when the window regains focus or the connection
+returns. There is no realtime subscription.
 
 ## Date behavior
 
@@ -107,13 +121,12 @@ does not silently change the draft date.
 
 ## Error and loading behavior
 
-The application explicitly handles journal loading, empty, save-failure, and
-entry-not-found states. The localStorage service throws descriptive errors for
-invalid JSON, unexpected stored shapes, duplicate dates, invalid moods, missing
-text, invalid dates, and future dates.
+The application explicitly handles session, journal loading, empty,
+save-failure, save-conflict, and entry-not-found states. Service errors carry
+only error codes, because database messages can quote journal text.
 
-The save form preserves the user's writing after a storage failure and exposes
-an inline error state. It does not silently return success.
+The save form preserves the user's writing after a failed save and exposes an
+inline error state. It does not silently return success.
 
 ## Accessibility conventions
 

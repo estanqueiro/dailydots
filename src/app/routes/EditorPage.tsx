@@ -9,6 +9,7 @@ import { JournalEntryForm } from '../../features/journal/components/JournalEntry
 import { UnsavedChangesGuard } from '../../features/journal/components/UnsavedChangesGuard'
 import { useEntryDraft } from '../../features/journal/hooks/useEntryDraft'
 import { useSaveEntry } from '../../features/journal/hooks/useJournalEntries'
+import { toSaveFailure } from '../../features/journal/services/errors'
 import type { JournalEntry } from '../../features/journal/types'
 import { useToday } from '../../hooks/useToday'
 import { parseEntryDate, type EntryDate } from '../../utils/date'
@@ -82,12 +83,27 @@ function EntryEditor({ entries }: { entries: readonly JournalEntry[] }) {
         values={draft.values}
         submitLabel={saved ? 'Update entry' : 'Save entry'}
         isSaving={saveEntry.isPending}
-        hasSaveFailed={saveEntry.isError}
+        saveFailure={toSaveFailure(saveEntry.error)}
+        conflict={
+          draft.hasConflict
+            ? {
+                saved,
+                onKeepDraft: () => {
+                  draft.rebase()
+                  saveEntry.reset()
+                },
+                onDiscardDraft: () => {
+                  draft.discard()
+                  saveEntry.reset()
+                },
+              }
+            : undefined
+        }
         saveAttempt={saveEntry.submittedAt}
         onChange={draft.setValues}
         onSubmit={(values) =>
           saveEntry.mutate(
-            { date, ...values },
+            { date, ...values, expectedUpdatedAt: draft.expectedUpdatedAt },
             {
               onSuccess: () =>
                 void navigate(`/journals/${date}`, { state: { saved: true } }),

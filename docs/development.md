@@ -2,8 +2,9 @@
 
 ## Install and run
 
-In VS Code, open the project folder and run these commands in the integrated
-terminal:
+Set up Supabase and `.env.local` as described in the
+[README](../README.md#supabase-setup). Then open the project folder in VS Code
+and run these commands in the integrated terminal:
 
 ```bash
 npm install
@@ -34,17 +35,25 @@ Before a final change, run the complete build:
 npm run build
 ```
 
-The test suite uses Vitest and React Testing Library with jsdom.
+The test suite uses Vitest and React Testing Library with jsdom. It never
+contacts Supabase and needs no environment variables.
 
 ## Test organization
 
 - `src/features/journal/tests/journalService.test.ts` covers localStorage
   persistence and validation.
+- `src/features/journal/tests/supabaseJournalService.test.ts` and
+  `importLocalEntries.test.ts` cover the requests and error handling, using a
+  Supabase client with a fake `fetch`.
 - `src/features/journal/tests/journalFlows.test.tsx` covers user-visible routing,
   editor, validation, unsaved changes, saving, deletion, and accessibility
   behavior.
-- `src/testSetup.ts` configures the test environment and clears localStorage
-  between tests.
+- `src/features/journal/tests/onlineJournal.test.tsx` covers save conflicts,
+  connection failures, and the import offer.
+- `src/features/auth/tests/sessionService.test.ts` covers session restore and
+  anonymous sign-in.
+- `src/testSetup.ts` replaces the session and journal services with a fixed user
+  and localStorage, and clears localStorage between tests.
 
 Add behavior tests for meaningful user outcomes, such as preserving a draft
 after a failed save or preventing an entry for a future date. Prefer role,
@@ -83,13 +92,16 @@ When changing the interface:
 
 ## Data changes
 
-Do not have route components or UI components read or write localStorage
+Do not have route components or UI components call Supabase or localStorage
 directly. Route storage work through `JournalService`, TanStack Query mutations,
 and the feature service implementation.
 
-When changing the journal data shape, update:
+When changing the journal data shape, add a migration in `supabase/migrations`
+and update:
 
+- `src/lib/supabase/database.types.ts`
 - `src/features/journal/types.ts`
+- `src/features/journal/services/supabaseJournalService.ts`
 - `src/features/journal/services/localStorageJournalService.ts`
 - Existing journal tests
 - [Data and storage](data-storage.md)

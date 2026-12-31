@@ -12,6 +12,12 @@ dist
 dist-ssr
 *.local
 
+# Environment files and local credential notes
+.env
+.env.*
+!.env.example
+supabase.txt
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

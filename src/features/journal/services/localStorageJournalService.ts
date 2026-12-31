@@ -5,7 +5,9 @@ import {
 } from '../../../utils/date'
 import { isMood } from '../../mood/types'
 import type { JournalEntry, JournalEntryInput } from '../types'
+import { JournalConflictError } from './errors'
 import type { JournalService } from './types'
+import { validateEntryInput } from './validateEntryInput'
 
 export const STORAGE_KEY = 'dailydots.journal.v1'
 
@@ -64,13 +66,16 @@ export function createLocalStorageJournalService(
       return [...read().values()].sort((a, b) => b.date.localeCompare(a.date))
     },
 
-    async save({ date, mood, text }: JournalEntryInput) {
-      if (!parseEntryDate(date)) throw new Error('Invalid entry date')
-      if (!isMood(mood)) throw new Error('Invalid mood')
-      if (text.trim() === '') throw new Error('Entry text is required')
+    async save(input: JournalEntryInput) {
+      validateEntryInput(input)
+      const { date, mood, text, expectedUpdatedAt } = input
 
       const entries = read()
       const existing = entries.get(date)
+      if ((existing?.updatedAt ?? null) !== expectedUpdatedAt) {
+        if (existing?.mood === mood && existing.text === text) return existing
+        throw new JournalConflictError()
+      }
       // Existing entries stay editable even after travelling to an earlier time zone.
       if (!existing && date > toEntryDate(new Date())) {
         throw new Error('Entries cannot be dated in the future')

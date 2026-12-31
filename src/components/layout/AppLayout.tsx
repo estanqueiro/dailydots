@@ -77,7 +77,8 @@ export function AppLayout() {
           </ul>
         </nav>
         <p className="mt-4 px-3 text-xs text-muted md:block">
-          Entries are stored only in this browser.
+          Entries are saved online and linked to this browser. Clearing site
+          data removes your access to them.
         </p>
       </header>
       <main

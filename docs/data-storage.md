@@ -2,97 +2,91 @@
 
 ## Storage implementation
 
-Dailydots currently stores entries in `window.localStorage` using the key
-`dailydots.journal.v1`.
+Dailydots stores entries in the Supabase table `public.journal_entries`.
 
 The storage contract is `JournalService` in
 `src/features/journal/services/types.ts`. Components and TanStack Query hooks
-depend on that contract rather than on localStorage directly. The active
+depend on that contract rather than on Supabase directly. The active
 implementation is selected in
 `src/features/journal/services/journalService.ts`.
 
 ## Stored shape
 
-The key contains a JSON array of journal entries:
+| Column       | Type          | Rules                                             |
+| ------------ | ------------- | ------------------------------------------------- |
+| `id`         | `uuid`        | Primary key                                       |
+| `user_id`    | `uuid`        | Defaults to `auth.uid()`; references `auth.users` |
+| `entry_date` | `date`        | `1900-01-01` or later, not in the future          |
+| `mood`       | `text`        | `great`, `good`, `okay`, `low`, or `rough`        |
+| `content`    | `text`        | Must contain a non-whitespace character           |
+| `created_at` | `timestamptz` | Initial creation                                  |
+| `updated_at` | `timestamptz` | Set by a trigger on every update                  |
 
-```json
-[
-  {
-    "date": "2026-12-29",
-    "mood": "good",
-    "text": "A quiet day",
-    "createdAt": "2026-12-29T20:10:22.715Z",
-    "updatedAt": "2026-12-29T20:10:22.715Z"
-  }
-]
-```
+`(user_id, entry_date)` is unique, so each user has at most one entry per day.
+The database compares new dates with the UTC date and allows one day of slack,
+because a writer's local date can be ahead of UTC.
 
-The TypeScript entry model is in
-`src/features/journal/types.ts`.
+The TypeScript entry model is in `src/features/journal/types.ts`, and the table
+types are in `src/lib/supabase/database.types.ts`. Update the latter by hand, or
+regenerate it, when the schema changes.
 
-### Field rules
+## Access control
 
-- `date`: valid `YYYY-MM-DD` calendar date and unique within the array.
-- `mood`: `great`, `good`, `okay`, `low`, or `rough`.
-- `text`: non-empty after trimming.
-- `createdAt`: ISO timestamp for initial creation.
-- `updatedAt`: ISO timestamp for the latest save.
+Row Level Security is enabled. The `authenticated` role can select, insert,
+update, and delete only rows where `user_id = auth.uid()`; the `anon` role has no
+access. Anonymous users use the `authenticated` role.
 
-The date is the entry identity. Saving an existing date updates the entry and
-preserves `createdAt`.
+## Sessions
+
+`src/features/auth/services/sessionService.ts` reuses the session stored by
+supabase-js, or signs in anonymously when there is none. A session that fails to
+load is reported as an error and never replaced, because a new user could not
+see the existing entries.
+
+Adding real sign-in later does not require schema or policy changes. Link an
+email or OAuth identity to the anonymous user so that its id, and therefore its
+entries, are kept.
 
 ## Read and write behavior
 
 The service:
 
-- Returns entries newest first.
-- Creates an empty entry map when the key is absent.
-- Throws if JSON is damaged or the array has an unexpected shape.
-- Throws if duplicate dates are present.
-- Refuses to overwrite unreadable data.
+- Returns entries newest first, reading in pages.
 - Rejects invalid moods, empty text, invalid dates, and future dates.
-- Allows existing entries dated before the earliest supported date to remain
-  editable.
+- Updates an entry only if its `updated_at` still matches the version the writer
+  started from, and otherwise reports a conflict. A save whose mood and text
+  already match the stored entry succeeds, so a retry after a lost response is
+  safe.
+- Deletes by date, without a version check, after confirmation.
 
-Storage write failures are propagated to the save mutation. The form keeps the
-entered text and mood so the user can retry.
+Requests time out after 15 seconds. Reads are retried twice when the server
+cannot be reached; saves and deletes are not retried automatically. A failed save
+keeps the entered text and mood on screen. There is no offline queue: unsaved
+writing is lost if the tab is closed.
+
+Changes made in other tabs or on other devices appear when the window regains
+focus or the data is next fetched.
+
+## Importing browser entries
+
+Earlier versions stored entries in `window.localStorage` under
+`dailydots.journal.v1`. If that data exists, Home offers to import it.
+
+- Days that already have an online entry are left unchanged.
+- Original timestamps are preserved.
+- The local copy is never changed or removed.
+- The answer is remembered per user under `dailydots.journal.import.<user id>`.
+  It is not recorded while any entry has failed to import.
+
+The localStorage implementation of `JournalService` remains as the import source
+and as the test double.
 
 ## Privacy and retention
 
-Entries are not encrypted. Anyone who can use the same browser profile and access
-the origin can read the stored JSON.
+Entries are not end-to-end encrypted. Project administrators can read them, and
+anyone using the same browser profile can use the stored session.
 
-The application does not:
-
-- Sync entries across devices.
-- Export or back up entries.
-- Encrypt entries.
-- Add authentication or user ownership.
-- Delete entries automatically.
-
-Clearing site data for the origin removes journal entries. There is no
-application migration or recovery mechanism for lost browser data.
-
-## Cross-tab updates
-
-The service listens for browser `storage` events. A change in another tab
-invalidates the TanStack Query journal list and refreshes the visible data.
-
-The browser's storage event is not a backend subscription and does not provide
-cross-device synchronization.
-
-## Replacing localStorage
-
-To introduce a remote backend:
-
-1. Implement `JournalService` against the selected backend.
-2. Export that implementation from
-   `src/features/journal/services/journalService.ts`.
-3. Add authentication and ensure every query is scoped to the authenticated user.
-4. Use database Row Level Security as the authorization source.
-5. Enforce one entry per user and date with a unique constraint.
-6. Include the authenticated user in relevant TanStack Query keys.
-7. Review retry and network behavior in
-   `src/lib/query/queryClient.ts`; the current settings are suitable for local
-   data and not for an unreliable remote service.
-8. Add an explicit migration or import flow for existing browser entries.
+The application does not export or back up entries, or delete them
+automatically. Clearing site data removes access to an anonymous user's entries;
+there is no recovery flow in the app. A local copy left by an earlier version
+stays until site data is cleared.
