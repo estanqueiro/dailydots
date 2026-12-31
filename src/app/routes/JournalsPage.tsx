@@ -7,6 +7,7 @@ import { DeleteEntryDialog } from '../../features/journal/components/DeleteEntry
 import { JournalData } from '../../features/journal/components/JournalData'
 import { JournalFilterBar } from '../../features/journal/components/JournalFilterBar'
 import { JournalList } from '../../features/journal/components/JournalList'
+import { MoodCalendar } from '../../features/mood/components/MoodCalendar'
 import { filterEntries } from '../../features/journal/filterEntries'
 import { useJournalFilters } from '../../features/journal/hooks/useJournalFilters'
 import { formatEntryDate, type EntryDate } from '../../utils/date'
@@ -40,25 +41,30 @@ export function JournalsPage() {
       )}
       <JournalData>
         {(entries) => {
-          if (entries.length === 0) {
+          if (entries.length > 0) {
+            const matches = filterEntries(entries, filters)
             return (
+              <>
+                <MoodCalendar entries={entries} />
+                <JournalFilterBar
+                  filters={filters}
+                  matchCount={matches.length}
+                  totalCount={entries.length}
+                  onChange={setFilters}
+                />
+                {matches.length > 0 && (
+                  <JournalList entries={matches} onDelete={setPendingDate} />
+                )}
+              </>
+            )
+          }
+
+          return (
+            <>
+              <MoodCalendar entries={entries} />
               <p className="text-muted">
                 No entries yet. Use Add New Journal to write your first one.
               </p>
-            )
-          }
-          const matches = filterEntries(entries, filters)
-          return (
-            <>
-              <JournalFilterBar
-                filters={filters}
-                matchCount={matches.length}
-                totalCount={entries.length}
-                onChange={setFilters}
-              />
-              {matches.length > 0 && (
-                <JournalList entries={matches} onDelete={setPendingDate} />
-              )}
             </>
           )
         }}
