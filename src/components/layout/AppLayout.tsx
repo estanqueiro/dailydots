@@ -33,10 +33,13 @@ export function AppLayout() {
         Skip to content
       </a>
       <header className="border-b border-line px-4 py-3 md:w-60 md:shrink-0 md:border-r md:border-b-0 md:py-6">
-        <div className="flex items-center gap-2 px-3">
+        <NavLink
+          to="/"
+          className="flex items-center gap-2 rounded-md px-3 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
           <img src="/logo.png" alt="" className="size-9 shrink-0 rounded-lg" />
           <p className="text-sm font-semibold">Daily Journal</p>
-        </div>
+        </NavLink>
         <nav aria-label="Main" className="mt-2 md:mt-4">
           <ul className="flex flex-wrap gap-1 md:flex-col">
             {links.map((link) => {

@@ -66,6 +66,21 @@ describe('journal flows', () => {
     expect(document.title).toBe('Add Journal - Dailydots')
   })
 
+  it('navigates home when the brand link is activated from My Journals', async () => {
+    const user = renderAt('/journals')
+    const brandLink = screen.getByRole('link', { name: 'Daily Journal' })
+
+    await user.tab()
+    await user.tab()
+    expect(brandLink).toHaveFocus()
+
+    await user.keyboard('{Enter}')
+
+    expect(
+      await screen.findByRole('heading', { name: 'Home' }),
+    ).toBeInTheDocument()
+  })
+
   it('uses the entry title for viewing and editing entries', async () => {
     seed(today, 'Today entry')
     const user = renderAt(`/journals/${today}`)
