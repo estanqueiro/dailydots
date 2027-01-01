@@ -74,4 +74,39 @@ describe('signing in with entries to carry over', () => {
     ).rejects.toThrow('copy failed')
     expect(auth.setSession).not.toHaveBeenCalled()
   })
+
+  describe('profile name', () => {
+    it('saves user metadata and returns the updated profile', async () => {
+      const updateUser = vi.fn().mockResolvedValue({
+        data: {
+          user: {
+            id: 'account-id',
+            email: 'me@example.com',
+            user_metadata: { name: 'Taylor' },
+            created_at: '2026-03-01T10:00:00Z',
+            last_sign_in_at: '2026-12-01T12:00:00Z',
+          },
+        },
+        error: null,
+      })
+      const service = createAuthService(() => fakeClient({ updateUser }))
+
+      await expect(service.setName('Taylor')).resolves.toMatchObject({
+        name: 'Taylor',
+        registeredAt: '2026-03-01T10:00:00Z',
+        lastSignedInAt: '2026-12-01T12:00:00Z',
+      })
+      expect(updateUser).toHaveBeenCalledWith({ data: { name: 'Taylor' } })
+    })
+
+    it('reports an update failure', async () => {
+      const updateUser = vi.fn().mockResolvedValue({
+        data: { user: null },
+        error: { code: 'network' },
+      })
+      const service = createAuthService(() => fakeClient({ updateUser }))
+
+      await expect(service.setName('Taylor')).rejects.toThrow()
+    })
+  })
 })

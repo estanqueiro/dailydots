@@ -127,7 +127,7 @@ in `dist/`.
 | `/journals/:date`      | A single entry                                      |
 | `/new`                 | Create today's entry                                |
 | `/new?date=YYYY-MM-DD` | Create or edit the entry for a selected date        |
-| `/account`             | Account details, sign out, and deletion             |
+| `/profile`             | Profile details, sign out, and account deletion     |
 | `/sign-in`             | Sign in                                             |
 | `/sign-up`             | Create an account                                   |
 | `/forgot-password`     | Request a password reset link                       |

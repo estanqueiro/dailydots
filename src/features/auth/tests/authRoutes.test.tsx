@@ -14,6 +14,7 @@ const fake = vi.hoisted(() => ({
   signIn: vi.fn(),
   continueAsGuest: vi.fn(),
   signOut: vi.fn(),
+  setName: vi.fn(),
 }))
 
 vi.mock('../services/authService', () => ({
@@ -27,6 +28,7 @@ vi.mock('../services/authService', () => ({
     signIn: fake.signIn,
     continueAsGuest: fake.continueAsGuest,
     signOut: fake.signOut,
+    setName: fake.setName,
   },
 }))
 
@@ -35,6 +37,9 @@ const account: AuthUser = {
   id: 'account-id',
   email: 'me@example.com',
   isAnonymous: false,
+  name: 'Alex',
+  registeredAt: '2026-03-01T10:00:00Z',
+  lastSignedInAt: '2026-12-01T12:00:00Z',
 }
 
 function renderAt(path: string) {
@@ -55,25 +60,27 @@ async function signIn(user: ReturnType<typeof userEvent.setup>) {
 beforeEach(() => {
   fake.user = guest
   fake.signIn.mockReset().mockResolvedValue(account)
+  fake.setName.mockReset()
+  fake.signOut.mockReset()
 })
 
 describe('route protection', () => {
   it('does not redirect before the session is known', () => {
     fake.user = undefined
-    const { router } = renderAt('/account')
+    const { router } = renderAt('/profile')
 
     expect(screen.getByRole('status')).toHaveTextContent('Opening')
-    expect(router.state.location.pathname).toBe('/account')
+    expect(router.state.location.pathname).toBe('/profile')
   })
 
   it('asks a signed-out visitor to sign in, then returns them', async () => {
     fake.user = null
-    const { router, user } = renderAt('/account')
+    const { router, user } = renderAt('/profile')
 
     await signIn(user)
 
-    expect(await heading('Account')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/account')
+    expect(await heading('Profile')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/profile')
   })
 
   it('takes a signed-out visitor who continues as a guest to the page', async () => {
@@ -101,28 +108,118 @@ describe('route protection', () => {
     fake.user = account
     const { router } = renderAt('/sign-in')
 
-    await screen.findByRole('link', { name: 'Account' })
+    await screen.findByRole('link', { name: 'Profile' })
     expect(router.state.location.pathname).toBe('/')
   })
 })
 
-describe('the signed-in user on Home', () => {
-  it('shows the email and signs out', async () => {
+describe('profile', () => {
+  it('opens from navigation and signs out from the profile', async () => {
     fake.user = account
     fake.signOut.mockResolvedValue(null)
     const { router, user } = renderAt('/')
 
-    expect(await screen.findByText('me@example.com')).toBeInTheDocument()
+    await heading('Home')
+    expect(screen.queryByText('me@example.com')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Sign out' }),
+    ).not.toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Profile' }))
+    expect(await heading('Profile')).toBeInTheDocument()
+    expect(screen.getByText('me@example.com')).toBeInTheDocument()
+    expect(screen.getByText('Registered on')).toBeInTheDocument()
+    expect(screen.getByText('Last logged in')).toBeInTheDocument()
+    const formatDate = (value: string) =>
+      new Intl.DateTimeFormat(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(new Date(value))
+    expect(
+      screen.getByText(formatDate('2026-03-01T10:00:00Z')),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(formatDate('2026-12-01T12:00:00Z')),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Alex')
+    expect(
+      screen.queryByRole('textbox', { name: 'Email' }),
+    ).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Sign out' }))
 
     expect(await heading('Sign in')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/sign-in')
   })
 
-  it('offers no sign out to a guest', async () => {
-    renderAt('/')
+  it('lets a keyboard user open the profile and save a name', async () => {
+    fake.user = account
+    fake.setName.mockResolvedValue({ ...account, name: 'Taylor' })
+    const { user } = renderAt('/')
 
     await heading('Home')
+    await user.tab()
+    for (let count = 0; count < 10; count += 1) {
+      if (
+        document.activeElement === screen.getByRole('link', { name: 'Profile' })
+      )
+        break
+      await user.tab()
+    }
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveFocus()
+    await user.keyboard('{Enter}')
+    await heading('Profile')
+    await user.tab()
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus()
+    await user.clear(screen.getByRole('textbox', { name: 'Name' }))
+    await user.keyboard('Taylor')
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Save name' })).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(await screen.findByText('Name saved.')).toBeInTheDocument()
+  })
+
+  it('saves a name and shows confirmation', async () => {
+    fake.user = account
+    fake.setName.mockResolvedValue({ ...account, name: 'Taylor' })
+    const { user } = renderAt('/profile')
+
+    const name = await screen.findByRole('textbox', { name: 'Name' })
+    await user.clear(name)
+    await user.type(name, 'Taylor')
+    await user.click(screen.getByRole('button', { name: 'Save name' }))
+
+    expect(fake.setName).toHaveBeenCalledWith('Taylor')
+    expect(await screen.findByText('Name saved.')).toBeInTheDocument()
+    expect(name).toHaveValue('Taylor')
+  })
+
+  it('preserves the entered name when saving fails', async () => {
+    fake.user = account
+    fake.setName.mockRejectedValue(new Error('offline'))
+    const { user } = renderAt('/profile')
+
+    const name = await screen.findByRole('textbox', { name: 'Name' })
+    await user.clear(name)
+    await user.type(name, 'Taylor')
+    await user.click(screen.getByRole('button', { name: 'Save name' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Try again')
+    expect(name).toHaveValue('Taylor')
+  })
+
+  it('redirects the old account address to profile', async () => {
+    fake.user = account
+    const { router } = renderAt('/account')
+    expect(await heading('Profile')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/profile')
+  })
+
+  it('offers no sign out to a guest', async () => {
+    renderAt('/profile')
+
+    await heading('Profile')
+    expect(
+      screen.getByRole('link', { name: 'Create account' }),
+    ).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Sign out' }),
     ).not.toBeInTheDocument()

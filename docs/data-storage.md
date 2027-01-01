@@ -72,6 +72,8 @@ given a new guest on its own, for the same reason; `dailydots.auth.hasAccount`
 records this.
 
 Accounts use email and password.
+The profile name is optional and stored in the account's Supabase user metadata.
+Email, registration time, and last sign-in time are read-only on the profile.
 
 - **Guest creates an account.** An email is added to the anonymous user and
   confirmed, then a password is set. The user id, and so the entries, stay the
