@@ -52,8 +52,9 @@ contacts Supabase and needs no environment variables.
   connection failures, and the import offer.
 - `src/features/auth/tests/authService.test.ts` covers session restore, guest
   sign-in, and keeping the guest session when copying fails.
-- `src/features/auth/tests/authRoutes.test.tsx` covers route protection, the
-  offer to copy guest entries, and a session that ends while writing.
+- `src/features/auth/tests/authRoutes.test.tsx` covers route protection, profile
+  navigation and keyboard access, the offer to copy guest entries, and a
+  session that ends while writing.
 - `src/testSetup.ts` replaces the auth and journal services with a fixed guest
   and localStorage, and clears localStorage between tests.
 

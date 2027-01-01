@@ -134,6 +134,12 @@ in `dist/`.
 | `/auth/callback`       | Destination of confirmation and reset links         |
 | `/set-password`        | Choose or change a password                         |
 
+Select the profile icon beside **Daily Journal** in the sidebar header to open
+your profile. Account holders can update their name, change their password, sign
+out, or delete their account there. Guests can create an account or sign in.
+Selecting **Daily Journal** returns to Home. The previous `/account` address
+redirects to `/profile`.
+
 ## Journal rules
 
 - Dates use the browser's local calendar day.
