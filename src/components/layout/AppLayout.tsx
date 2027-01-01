@@ -10,7 +10,7 @@ const links = [
   { to: '/', label: 'Home' },
   { to: '/journals', label: 'My Journals' },
   { to: '/new', label: 'Add Journal' },
-  { to: '/account', label: 'Account' },
+  { to: '/profile', label: 'Profile' },
 ]
 
 export function AppLayout() {
@@ -66,6 +66,19 @@ export function AppLayout() {
                       )
                     }
                   >
+                    {link.to === '/profile' && (
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        className="mr-2 size-5"
+                      >
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+                      </svg>
+                    )}
                     {link.label}
                   </NavLink>
                 </li>

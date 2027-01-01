@@ -25,6 +25,12 @@ function toUser(user: User): AuthUser {
     email: user.email || null,
     isAnonymous: user.is_anonymous ?? false,
     pendingEmail: user.new_email,
+    name:
+      typeof user.user_metadata?.name === 'string'
+        ? user.user_metadata.name
+        : '',
+    registeredAt: user.created_at,
+    lastSignedInAt: user.last_sign_in_at,
   }
 }
 
@@ -131,6 +137,14 @@ export function createAuthService(
 
     async setPassword(password: string): Promise<AuthUser | null> {
       const { data, error } = await getClient().auth.updateUser({ password })
+      if (error) throw toAuthFailure(error)
+      return remember(data.user)
+    },
+
+    async setName(name: string): Promise<AuthUser | null> {
+      const { data, error } = await getClient().auth.updateUser({
+        data: { name },
+      })
       if (error) throw toAuthFailure(error)
       return remember(data.user)
     },

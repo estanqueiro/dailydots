@@ -72,7 +72,7 @@ and tests.
 
 | Path                                           | Guard              | Without access                          |
 | ---------------------------------------------- | ------------------ | --------------------------------------- |
-| `/`, `/journals`, `/new`, `/account` and other | `RequireSession`   | `/sign-in`, then back to the page       |
+| `/`, `/journals`, `/new`, `/profile` and other | `RequireSession`   | `/sign-in`, then back to the page       |
 | `/sign-in`, `/sign-up`, `/forgot-password`     | `GuestOrSignedOut` | Account holders go to the journal       |
 | `/set-password`                                | `RequireAccount`   | `/sign-in`, or `/sign-up` for a guest   |
 | `/auth/callback`                               | None               | Handles email links, including failures |

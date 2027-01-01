@@ -8,6 +8,7 @@ export interface AuthActions {
   upgrade(email: string): Promise<void>
   refresh(): Promise<void>
   setPassword(password: string): Promise<void>
+  setName(name: string): Promise<void>
   /** `carryOver` may return a message to show once signed in. */
   signIn(
     email: string,

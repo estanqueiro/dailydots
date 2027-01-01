@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router'
+import { Navigate } from 'react-router'
 import { AppLayout } from '../../components/layout/AppLayout'
 import { AuthLayout } from '../../features/auth/components/AuthLayout'
 import { AuthScreens } from '../../features/auth/components/AuthScreens'
@@ -7,7 +8,7 @@ import {
   RequireAccount,
   RequireSession,
 } from '../../features/auth/components/RouteGuards'
-import { AccountPage } from './AccountPage'
+import { ProfilePage } from './ProfilePage'
 import { AuthCallbackPage } from './AuthCallbackPage'
 import { EditorPage } from './EditorPage'
 import { EntryPage } from './EntryPage'
@@ -37,7 +38,8 @@ export const routes: RouteObject[] = [
               { path: 'journals', element: <JournalsPage /> },
               { path: 'journals/:date', element: <EntryPage /> },
               { path: 'new', element: <EditorPage /> },
-              { path: 'account', element: <AccountPage /> },
+              { path: 'profile', element: <ProfilePage /> },
+              { path: 'account', element: <Navigate to="/profile" replace /> },
               { path: '*', element: <NotFoundPage /> },
             ],
           },

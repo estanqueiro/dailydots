@@ -98,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async upgrade(email) {
         const user = await change(() => authService.upgrade(email))
         if (user && !user.isAnonymous) {
-          setNotice('Account created. Set a password on the Account page.')
+          setNotice('Account created. Set a password on the Profile page.')
         }
       },
       async refresh() {
@@ -107,6 +107,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async setPassword(password) {
         await change(() => authService.setPassword(password))
         setNotice('Password saved.')
+      },
+      async setName(name) {
+        await change(() => authService.setName(name))
       },
       async signIn(email, password, carryOver) {
         let message: string | undefined
@@ -150,7 +153,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     return user.isAnonymous
       ? { status: 'guest', userId: user.id, pendingEmail: user.pendingEmail }
-      : { status: 'account', userId: user.id, email: user.email ?? '' }
+      : {
+          status: 'account',
+          userId: user.id,
+          email: user.email ?? '',
+          name: user.name ?? '',
+          registeredAt: user.registeredAt,
+          lastSignedInAt: user.lastSignedInAt,
+        }
   }, [session])
 
   const value = useMemo(
