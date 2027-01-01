@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -108,13 +108,13 @@ describe('route protection', () => {
     fake.user = account
     const { router } = renderAt('/sign-in')
 
-    await screen.findByRole('link', { name: 'Profile' })
+    await screen.findByRole('link', { name: 'My profile' })
     expect(router.state.location.pathname).toBe('/')
   })
 })
 
 describe('profile', () => {
-  it('opens from navigation and signs out from the profile', async () => {
+  it('opens from the profile icon and signs out from the profile', async () => {
     fake.user = account
     fake.signOut.mockResolvedValue(null)
     const { router, user } = renderAt('/')
@@ -124,8 +124,22 @@ describe('profile', () => {
     expect(
       screen.queryByRole('button', { name: 'Sign out' }),
     ).not.toBeInTheDocument()
-    await user.click(screen.getByRole('link', { name: 'Profile' }))
+    const profileLink = screen.getByRole('link', { name: 'My profile' })
+    const header = screen
+      .getAllByRole('banner')
+      .find((element) => element.contains(profileLink))
+    expect(header).toContainElement(
+      screen.getByRole('link', { name: 'Daily Journal' }),
+    )
+    expect(
+      within(screen.getByRole('navigation', { name: 'Main' })).queryByRole(
+        'link',
+        { name: 'My profile' },
+      ),
+    ).not.toBeInTheDocument()
+    await user.click(profileLink)
     expect(await heading('Profile')).toBeInTheDocument()
+    expect(profileLink).toHaveAttribute('aria-current', 'page')
     expect(screen.getByText('me@example.com')).toBeInTheDocument()
     expect(screen.getByText('Registered on')).toBeInTheDocument()
     expect(screen.getByText('Last logged in')).toBeInTheDocument()
@@ -157,14 +171,10 @@ describe('profile', () => {
 
     await heading('Home')
     await user.tab()
-    for (let count = 0; count < 10; count += 1) {
-      if (
-        document.activeElement === screen.getByRole('link', { name: 'Profile' })
-      )
-        break
-      await user.tab()
-    }
-    expect(screen.getByRole('link', { name: 'Profile' })).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole('link', { name: 'Daily Journal' })).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole('link', { name: 'My profile' })).toHaveFocus()
     await user.keyboard('{Enter}')
     await heading('Profile')
     await user.tab()

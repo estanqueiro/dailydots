@@ -10,7 +10,6 @@ const links = [
   { to: '/', label: 'Home' },
   { to: '/journals', label: 'My Journals' },
   { to: '/new', label: 'Add Journal' },
-  { to: '/profile', label: 'Profile' },
 ]
 
 export function AppLayout() {
@@ -33,13 +32,46 @@ export function AppLayout() {
         Skip to content
       </a>
       <header className="border-b border-line px-4 py-3 md:w-60 md:shrink-0 md:border-r md:border-b-0 md:py-6">
-        <NavLink
-          to="/"
-          className="flex items-center gap-2 rounded-md px-3 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <img src="/logo.png" alt="" className="size-9 shrink-0 rounded-lg" />
-          <p className="text-sm font-semibold">Daily Journal</p>
-        </NavLink>
+        <div className="flex items-center justify-between gap-2">
+          <NavLink
+            to="/"
+            className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <img
+              src="/logo.png"
+              alt=""
+              className="size-9 shrink-0 rounded-lg"
+            />
+            <p className="text-sm font-semibold whitespace-nowrap">
+              Daily Journal
+            </p>
+          </NavLink>
+          <NavLink
+            to="/profile"
+            aria-label="My profile"
+            title="My profile"
+            className={({ isActive }) =>
+              clsx(
+                'flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+                isActive
+                  ? 'bg-accent-soft text-ink'
+                  : 'text-muted hover:bg-accent-soft hover:text-ink',
+              )
+            }
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              className="size-5"
+            >
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+            </svg>
+          </NavLink>
+        </div>
         <nav aria-label="Main" className="mt-2 md:mt-4">
           <ul className="flex flex-wrap gap-1 md:flex-col">
             {links.map((link) => {
@@ -69,19 +101,6 @@ export function AppLayout() {
                       )
                     }
                   >
-                    {link.to === '/profile' && (
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.75"
-                        className="mr-2 size-5"
-                      >
-                        <circle cx="12" cy="8" r="4" />
-                        <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
-                      </svg>
-                    )}
                     {link.label}
                   </NavLink>
                 </li>
