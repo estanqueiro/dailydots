@@ -13,6 +13,7 @@ const fake = vi.hoisted(() => ({
   emit: (() => {}) as (user: AuthUser | null) => void,
   signIn: vi.fn(),
   continueAsGuest: vi.fn(),
+  signOut: vi.fn(),
 }))
 
 vi.mock('../services/authService', () => ({
@@ -25,6 +26,7 @@ vi.mock('../services/authService', () => ({
     },
     signIn: fake.signIn,
     continueAsGuest: fake.continueAsGuest,
+    signOut: fake.signOut,
   },
 }))
 
@@ -101,6 +103,29 @@ describe('route protection', () => {
 
     await screen.findByRole('link', { name: 'Account' })
     expect(router.state.location.pathname).toBe('/')
+  })
+})
+
+describe('the signed-in user on Home', () => {
+  it('shows the email and signs out', async () => {
+    fake.user = account
+    fake.signOut.mockResolvedValue(null)
+    const { router, user } = renderAt('/')
+
+    expect(await screen.findByText('me@example.com')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+
+    expect(await heading('Sign in')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/sign-in')
+  })
+
+  it('offers no sign out to a guest', async () => {
+    renderAt('/')
+
+    await heading('Home')
+    expect(
+      screen.queryByRole('button', { name: 'Sign out' }),
+    ).not.toBeInTheDocument()
   })
 })
 
