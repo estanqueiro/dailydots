@@ -213,19 +213,23 @@ describe('journal flows', () => {
     expect(
       await screen.findByRole('heading', { name: 'Mood calendar' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('grid', {
-        name: `Mood calendar for ${new Intl.DateTimeFormat('en-US', {
-          month: 'long',
-          year: 'numeric',
-        }).format(new Date())}`,
-      }),
-    ).toBeInTheDocument()
+    const calendar = screen.getByRole('grid', {
+      name: `Mood calendar for ${new Intl.DateTimeFormat('en-US', {
+        month: 'long',
+        year: 'numeric',
+      }).format(new Date())}`,
+    })
+    expect(calendar).toBeInTheDocument()
     expect(
       screen.getByRole('link', {
         name: new RegExp(`${formatEntryDate(today)}.*Happy.*open entry`),
       }),
     ).toBeInTheDocument()
+    expect(within(calendar).getByText('😊')).toBeVisible()
+    expect(within(calendar).queryByText('Happy')).not.toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Mood key' })).toHaveTextContent(
+      'Happy',
+    )
 
     await user.click(screen.getByRole('button', { name: 'Previous month' }))
     expect(screen.getByRole('button', { name: 'Next month' })).toBeEnabled()

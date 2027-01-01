@@ -41,31 +41,37 @@ export function JournalsPage() {
       )}
       <JournalData>
         {(entries) => {
-          if (entries.length > 0) {
-            const matches = filterEntries(entries, filters)
-            return (
-              <>
-                <MoodCalendar entries={entries} />
-                <JournalFilterBar
-                  filters={filters}
-                  matchCount={matches.length}
-                  totalCount={entries.length}
-                  onChange={setFilters}
-                />
-                {matches.length > 0 && (
-                  <JournalList entries={matches} onDelete={setPendingDate} />
-                )}
-              </>
-            )
-          }
+          const matches = filterEntries(entries, filters)
 
           return (
-            <>
+            <div className="grid min-w-0 items-start gap-8 xl:grid-cols-[minmax(0,2fr)_minmax(0,5fr)]">
               <MoodCalendar entries={entries} />
-              <p className="text-muted">
-                No entries yet. Use Add New Journal to write your first one.
-              </p>
-            </>
+              <section
+                aria-label="Journal search and entries"
+                className="min-w-0 space-y-6"
+              >
+                {entries.length > 0 ? (
+                  <>
+                    <JournalFilterBar
+                      filters={filters}
+                      matchCount={matches.length}
+                      totalCount={entries.length}
+                      onChange={setFilters}
+                    />
+                    {matches.length > 0 && (
+                      <JournalList
+                        entries={matches}
+                        onDelete={setPendingDate}
+                      />
+                    )}
+                  </>
+                ) : (
+                  <p className="text-muted">
+                    No entries yet. Use Add New Journal to write your first one.
+                  </p>
+                )}
+              </section>
+            </div>
           )
         }}
       </JournalData>

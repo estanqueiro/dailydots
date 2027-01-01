@@ -66,7 +66,7 @@ export function MoodCalendar({ entries }: MoodCalendarProps) {
   return (
     <section
       aria-labelledby="mood-calendar-heading"
-      className="mb-8 max-w-lg border-b border-line pb-8"
+      className="max-w-lg min-w-0 border-b border-line pb-8 xl:max-w-none xl:border-r xl:border-b-0 xl:pb-0 xl:pr-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="mood-calendar-heading" className="text-xl font-semibold">
@@ -131,7 +131,7 @@ export function MoodCalendar({ entries }: MoodCalendarProps) {
                 key={`empty-${index}`}
                 role="gridcell"
                 aria-hidden="true"
-                className="min-h-16 bg-canvas"
+                className="aspect-square bg-canvas"
               />
             )
           }
@@ -155,7 +155,7 @@ export function MoodCalendar({ entries }: MoodCalendarProps) {
             <>
               <span
                 className={clsx(
-                  'flex size-6 items-center justify-center rounded-full text-xs font-medium sm:size-7 sm:text-sm',
+                  'flex size-5 items-center justify-center rounded-full text-xs font-medium',
                   isToday && 'bg-ink text-surface',
                 )}
                 aria-hidden="true"
@@ -163,28 +163,22 @@ export function MoodCalendar({ entries }: MoodCalendarProps) {
                 {dayNumber}
               </span>
               {mood ? (
-                <span
-                  className="mt-auto flex w-full flex-col items-center text-[10px] font-medium"
-                  aria-hidden="true"
-                >
-                  <span className="text-base leading-5">{mood.emoji}</span>
-                  <span className="hidden max-w-full truncate sm:block">
-                    {mood.label}
-                  </span>
+                <span className="mt-auto text-sm leading-4" aria-hidden="true">
+                  {mood.emoji}
                 </span>
               ) : null}
             </>
           )
 
           const className =
-            'relative flex min-h-16 min-w-0 flex-col items-start p-1.5 text-left text-xs sm:p-2'
+            'relative flex size-full min-w-0 flex-col items-center p-0 text-left text-xs'
 
           return (
             <div
               key={date}
               role="gridcell"
               className={clsx(
-                'bg-surface',
+                'aspect-square bg-surface',
                 !isFuture && 'hover:bg-accent-soft',
               )}
             >

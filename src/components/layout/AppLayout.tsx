@@ -88,7 +88,12 @@ export function AppLayout() {
         tabIndex={-1}
         className="min-w-0 flex-1 px-4 py-8 outline-none focus:outline-solid focus:outline-2 focus:outline-offset-2 focus:outline-accent sm:px-8 md:py-12"
       >
-        <div className="mx-auto flex max-w-2xl flex-col gap-8">
+        <div
+          className={clsx(
+            'mx-auto flex w-full flex-col gap-8',
+            pathname === '/journals' ? 'max-w-screen-2xl' : 'max-w-2xl',
+          )}
+        >
           {notice && (
             <Notice tone="success" takeFocus>
               <p>{notice}</p>

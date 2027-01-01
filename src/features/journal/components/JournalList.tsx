@@ -11,7 +11,7 @@ interface JournalListProps {
 
 export function JournalList({ entries, onDelete }: JournalListProps) {
   return (
-    <ul aria-label="Journal entries" className="grid gap-4 md:grid-cols-2">
+    <ul aria-label="Journal entries" className="grid gap-4">
       {entries.map((entry) => {
         const date = formatEntryDate(entry.date)
         return (
