@@ -4,7 +4,7 @@ import {
   type EntryDate,
 } from '../../../utils/date'
 import { isMood, upgradeMood } from '../../mood/types'
-import type { JournalEntry, JournalEntryInput } from '../types'
+import type { JournalEntry } from '../types'
 import { JournalConflictError } from './errors'
 import type { JournalService } from './types'
 import { validateEntryInput } from './validateEntryInput'
@@ -56,6 +56,7 @@ function parseEntries(raw: string): Map<EntryDate, JournalEntry> {
   return entries
 }
 
+// Browser storage has no users, so owner ids are ignored.
 export function createLocalStorageJournalService(
   getStorage: () => Storage = () => window.localStorage,
 ): JournalService {
@@ -73,7 +74,7 @@ export function createLocalStorageJournalService(
       return [...read().values()].sort((a, b) => b.date.localeCompare(a.date))
     },
 
-    async save(input: JournalEntryInput) {
+    async save(_ownerId, input) {
       validateEntryInput(input)
       const { date, mood, text, expectedUpdatedAt } = input
 
@@ -100,7 +101,7 @@ export function createLocalStorageJournalService(
       return entry
     },
 
-    async remove(date) {
+    async remove(_ownerId, date) {
       const entries = read()
       if (entries.delete(date)) write(entries)
     },

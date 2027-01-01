@@ -58,16 +58,38 @@ Row Level Security is enabled. The `authenticated` role can select, insert,
 update, and delete only rows where `user_id = auth.uid()`; the `anon` role has no
 access. Anonymous users use the `authenticated` role.
 
-## Sessions
+The service also filters reads, updates, and deletes by the signed-in user's id,
+and sets it on new rows. This is a second check, not a replacement for the
+policies.
 
-`src/features/auth/services/sessionService.ts` reuses the session stored by
-supabase-js, or signs in anonymously when there is none. A session that fails to
-load is reported as an error and never replaced, because a new user could not
-see the existing entries.
+## Sessions and accounts
 
-Adding real sign-in later does not require schema or policy changes. Link an
-email or OAuth identity to the anonymous user so that its id, and therefore its
-entries, are kept.
+`src/features/auth/services/authService.ts` reuses the session stored by
+supabase-js, or signs in anonymously as a guest when there is none. A session
+that fails to load is reported as an error and never replaced, because a new user
+could not see the existing entries. A browser that has held an account is not
+given a new guest on its own, for the same reason; `dailydots.auth.hasAccount`
+records this.
+
+Accounts use email and password.
+
+- **Guest creates an account.** An email is added to the anonymous user and
+  confirmed, then a password is set. The user id, and so the entries, stay the
+  same.
+- **Signed-out visitor creates an account.** A normal sign-up with confirmation.
+- **Guest signs in to an existing account.** The app offers to copy the guest
+  entries. It signs in with a separate client that stores nothing, copies, and
+  only then switches the session. Days the account already has are kept. If
+  anything fails to copy, the guest session stays.
+- **Password reset.** The emailed link opens `/auth/callback`, then
+  `/set-password`. Opening it in a guest's browser replaces the guest session.
+- **Sign out** ends the session in this browser only.
+- **Account deletion** calls the `delete-account` Edge Function, which takes the
+  user from the access token, checks the password again, and deletes the user.
+  Entries are removed by the `on delete cascade` foreign key.
+
+Anonymous users left behind after signing in to another account, and their
+entries, remain in the database. They are not cleaned up automatically.
 
 ## Read and write behavior
 
@@ -99,6 +121,8 @@ Earlier versions stored entries in `window.localStorage` under
 - The local copy is never changed or removed.
 - The answer is remembered per user under `dailydots.journal.import.<user id>`.
   It is not recorded while any entry has failed to import.
+- Once one user has imported them, they are not offered to anyone else in that
+  browser.
 
 The localStorage implementation of `JournalService` remains as the import source
 and as the test double.
@@ -109,6 +133,7 @@ Entries are not end-to-end encrypted. Project administrators can read them, and
 anyone using the same browser profile can use the stored session.
 
 The application does not export or back up entries, or delete them
-automatically. Clearing site data removes access to an anonymous user's entries;
-there is no recovery flow in the app. A local copy left by an earlier version
-stays until site data is cleared.
+automatically. Clearing site data removes access to a guest's entries; there is
+no way to recover them. Account holders can sign in again or reset their
+password. A local copy left by an earlier version stays until site data is
+cleared, including after account deletion.

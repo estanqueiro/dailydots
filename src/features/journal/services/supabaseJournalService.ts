@@ -44,14 +44,14 @@ export function createSupabaseJournalService(
 ): JournalService {
   // A save can succeed while its response is lost. Retrying it then finds a
   // newer entry that already says what the writer wants.
-  async function resolveConflict({
-    date,
-    mood,
-    text,
-  }: JournalEntryInput): Promise<JournalEntry> {
+  async function resolveConflict(
+    ownerId: string,
+    { date, mood, text }: JournalEntryInput,
+  ): Promise<JournalEntry> {
     const { data, error, status } = await getClient()
       .from(TABLE)
       .select(COLUMNS)
+      .eq('user_id', ownerId)
       .eq('entry_date', date)
       .maybeSingle()
     if (error) throw toJournalError(error, status)
@@ -62,12 +62,13 @@ export function createSupabaseJournalService(
   }
 
   return {
-    async list() {
+    async list(ownerId) {
       const rows: EntryRow[] = []
       for (;;) {
         const { data, error, status, count } = await getClient()
           .from(TABLE)
           .select(COLUMNS, { count: 'exact' })
+          .eq('user_id', ownerId)
           .order('entry_date', { ascending: false })
           .range(rows.length, rows.length + PAGE_SIZE - 1)
         if (error) throw toJournalError(error, status)
@@ -77,7 +78,7 @@ export function createSupabaseJournalService(
       return rows.map(toEntry)
     },
 
-    async save(input) {
+    async save(ownerId, input) {
       validateEntryInput(input)
       const { date, mood, text, expectedUpdatedAt } = input
 
@@ -88,6 +89,7 @@ export function createSupabaseJournalService(
         const { data, error, status } = await getClient()
           .from(TABLE)
           .insert({
+            user_id: ownerId,
             entry_date: date,
             mood: toStoredMood(mood),
             content: text,
@@ -95,7 +97,7 @@ export function createSupabaseJournalService(
           .select(COLUMNS)
           .single()
         // Unique violation: the day already has an entry.
-        if (error?.code === '23505') return resolveConflict(input)
+        if (error?.code === '23505') return resolveConflict(ownerId, input)
         if (error) throw toJournalError(error, status)
         return toEntry(data)
       }
@@ -103,18 +105,20 @@ export function createSupabaseJournalService(
       const { data, error, status } = await getClient()
         .from(TABLE)
         .update({ mood: toStoredMood(mood), content: text })
+        .eq('user_id', ownerId)
         .eq('entry_date', date)
         .eq('updated_at', expectedUpdatedAt)
         .select(COLUMNS)
         .maybeSingle()
       if (error) throw toJournalError(error, status)
-      return data ? toEntry(data) : resolveConflict(input)
+      return data ? toEntry(data) : resolveConflict(ownerId, input)
     },
 
-    async remove(date) {
+    async remove(ownerId, date) {
       const { error, status } = await getClient()
         .from(TABLE)
         .delete()
+        .eq('user_id', ownerId)
         .eq('entry_date', date)
       if (error) throw toJournalError(error, status)
     },

@@ -17,11 +17,9 @@ function fetchWithTimeout(
   return fetch(input, { ...init, signal })
 }
 
-let client: DailydotsClient | undefined
-
-export function getSupabase(): DailydotsClient {
-  if (client) return client
-
+function buildClient(
+  auth?: NonNullable<Parameters<typeof createClient>[2]>['auth'],
+): DailydotsClient {
   const url = import.meta.env.VITE_SUPABASE_URL
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
   if (!url || !key) {
@@ -33,10 +31,27 @@ export function getSupabase(): DailydotsClient {
     throw new Error('A secret Supabase key must never be used in the browser')
   }
 
-  client = createClient<Database>(url, key, {
+  return createClient<Database>(url, key, {
+    auth,
     global: { fetch: fetchWithTimeout },
     // TanStack Query owns retries.
     db: { retry: false },
   })
+}
+
+let client: DailydotsClient | undefined
+
+export function getSupabase(): DailydotsClient {
+  client ??= buildClient()
   return client
+}
+
+/** A second sign-in that leaves the stored session alone. */
+export function createTemporarySupabase(): DailydotsClient {
+  return buildClient({
+    persistSession: false,
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+    storageKey: 'dailydots-temporary-auth',
+  })
 }

@@ -1,9 +1,14 @@
-import { createContext, useContext } from 'react'
-
-export const UserIdContext = createContext<string | null>(null)
+import { useAuth } from './useAuth'
 
 export function useUserId(): string {
-  const userId = useContext(UserIdContext)
-  if (userId === null) throw new Error('useUserId needs a SessionGate')
-  return userId
+  const { state } = useAuth()
+  if (!('userId' in state)) {
+    throw new Error('useUserId needs a guest or signed-in user')
+  }
+  return state.userId
+}
+
+/** True once the session under an open page has ended or changed. */
+export function useIsInterrupted(): boolean {
+  return useAuth().state.status === 'interrupted'
 }

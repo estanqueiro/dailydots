@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import type { EntryDate } from '../../../utils/date'
-import { useUserId } from '../../auth/hooks/useUserId'
+import { useIsInterrupted, useUserId } from '../../auth/hooks/useUserId'
 import { JournalConflictError } from '../services/errors'
 import { journalService } from '../services/journalService'
 import type { JournalEntry, JournalEntryInput } from '../types'
@@ -16,11 +16,18 @@ const allEntriesKey = ['journal', 'entries'] as const
 
 export const entriesKey = (userId: string) => [...allEntriesKey, userId]
 
+// Once the session has changed, requests would run as somebody else.
+function requireSameSession(isInterrupted: boolean): void {
+  if (isInterrupted) throw new Error('The session has changed')
+}
+
 export function useJournalEntries(): UseQueryResult<JournalEntry[]> {
   const userId = useUserId()
+  const isInterrupted = useIsInterrupted()
   return useQuery({
     queryKey: entriesKey(userId),
-    queryFn: () => journalService.list(),
+    queryFn: () => journalService.list(userId),
+    enabled: !isInterrupted,
   })
 }
 
@@ -30,9 +37,14 @@ export function useSaveEntry(): UseMutationResult<
   JournalEntryInput
 > {
   const queryClient = useQueryClient()
-  const queryKey = entriesKey(useUserId())
+  const userId = useUserId()
+  const isInterrupted = useIsInterrupted()
+  const queryKey = entriesKey(userId)
   return useMutation({
-    mutationFn: (input: JournalEntryInput) => journalService.save(input),
+    mutationFn: async (input: JournalEntryInput) => {
+      requireSameSession(isInterrupted)
+      return journalService.save(userId, input)
+    },
     onSuccess: (saved) => {
       // Shown from the response, so a failing refetch cannot hide a save.
       queryClient.setQueryData<JournalEntry[]>(queryKey, (entries) =>
@@ -54,9 +66,14 @@ export function useSaveEntry(): UseMutationResult<
 
 export function useDeleteEntry(): UseMutationResult<void, Error, EntryDate> {
   const queryClient = useQueryClient()
-  const queryKey = entriesKey(useUserId())
+  const userId = useUserId()
+  const isInterrupted = useIsInterrupted()
+  const queryKey = entriesKey(userId)
   return useMutation({
-    mutationFn: (date: EntryDate) => journalService.remove(date),
+    mutationFn: async (date: EntryDate) => {
+      requireSameSession(isInterrupted)
+      return journalService.remove(userId, date)
+    },
     onSuccess: (_, date) => {
       queryClient.setQueryData<JournalEntry[]>(queryKey, (entries) =>
         entries?.filter((entry) => entry.date !== date),

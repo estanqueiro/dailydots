@@ -3,9 +3,9 @@
 ## Runtime overview
 
 Dailydots is a client-side React application built with Vite. The browser loads
-the application shell, a session gate establishes a Supabase user, React Router
-resolves a route, and TanStack Query fetches entries through a feature service
-backed by Supabase.
+the application shell, an auth provider establishes the session, React Router
+resolves and guards a route, and TanStack Query fetches entries through a feature
+service backed by Supabase.
 
 ```text
 Route component
@@ -26,9 +26,9 @@ journal_entries table (Row Level Security)
 ## Entry points
 
 - `src/main.tsx` creates the React root and browser router.
-- `src/app/App.tsx` installs the TanStack Query provider, the session gate, the
-  journal filters provider, and the external-change listener.
-- `src/app/routes/routes.tsx` defines the application's route table.
+- `src/app/App.tsx` installs the TanStack Query provider, the auth provider, and
+  the external-change listener.
+- `src/app/routes/routes.tsx` defines the application's route table and guards.
 - `src/components/layout/AppLayout.tsx` provides navigation, page focus handling,
   page titles, and the skip-to-content link.
 
@@ -59,8 +59,30 @@ and tests.
 
 ### Auth
 
-`src/features/auth` owns the anonymous session. `SessionGate` renders the app
-only once there is a user, and `useUserId` exposes its id for query keys.
+`src/features/auth` owns guest and account sessions.
+
+- `services/authService.ts` makes every Supabase Auth call.
+- `components/AuthProvider.tsx` turns the session into one of the states
+  `loading`, `error`, `signedOut`, `guest`, `account`, or `interrupted`.
+- `hooks/useUserId.ts` exposes the user id for query keys and ownership.
+- `components/AuthScreens.tsx` renders no route until the session is known, so a
+  guard never redirects while it is still loading.
+- `components/RouteGuards.tsx` holds the guards. They only decide what to show;
+  Row Level Security protects the data.
+
+| Path                                           | Guard              | Without access                          |
+| ---------------------------------------------- | ------------------ | --------------------------------------- |
+| `/`, `/journals`, `/new`, `/account` and other | `RequireSession`   | `/sign-in`, then back to the page       |
+| `/sign-in`, `/sign-up`, `/forgot-password`     | `GuestOrSignedOut` | Account holders go to the journal       |
+| `/set-password`                                | `RequireAccount`   | `/sign-in`, or `/sign-up` for a guest   |
+| `/auth/callback`                               | None               | Handles email links, including failures |
+
+A session that ends, or changes to another user in another tab, is
+`interrupted`: the page and its drafts stay on screen, but nothing is read or
+saved until the page is reloaded.
+
+Journal filters are mounted per user inside `RequireSession`, and cached journal
+queries belonging to anyone else are removed when the user changes.
 
 ### Mood
 
@@ -84,7 +106,7 @@ behavior.
 ### Reading entries
 
 Route components use `useJournalEntries`. TanStack Query calls
-`journalService.list()` and stores the result under the
+`journalService.list(userId)` and stores the result under the
 `['journal', 'entries', userId]` query key.
 
 ### Searching and filtering entries

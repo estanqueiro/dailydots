@@ -8,24 +8,25 @@ import {
 
 const today = toEntryDate(new Date())
 const newEntry = { expectedUpdatedAt: null }
+const owner = 'test-user'
 
 describe('localStorage journal service', () => {
   it('keeps one entry per day and updates it on a second save', async () => {
     const service = createLocalStorageJournalService()
-    const first = await service.save({
+    const first = await service.save(owner, {
       ...newEntry,
       date: today,
       mood: 'neutral',
       text: 'Morning',
     })
-    await service.save({
+    await service.save(owner, {
       date: today,
       mood: 'happy',
       text: 'Evening',
       expectedUpdatedAt: first.updatedAt,
     })
 
-    await expect(service.list()).resolves.toEqual([
+    await expect(service.list(owner)).resolves.toEqual([
       expect.objectContaining({
         mood: 'happy',
         text: 'Evening',
@@ -37,12 +38,12 @@ describe('localStorage journal service', () => {
   it('refuses to replace a version the writer has not seen', async () => {
     const service = createLocalStorageJournalService()
     const entry = { ...newEntry, date: today, mood: 'happy' } as const
-    await service.save({ ...entry, text: 'From the other tab' })
+    await service.save(owner, { ...entry, text: 'From the other tab' })
 
-    await expect(service.save({ ...entry, text: 'Mine' })).rejects.toThrow(
-      JournalConflictError,
-    )
-    await expect(service.list()).resolves.toMatchObject([
+    await expect(
+      service.save(owner, { ...entry, text: 'Mine' }),
+    ).rejects.toThrow(JournalConflictError)
+    await expect(service.list(owner)).resolves.toMatchObject([
       { text: 'From the other tab' },
     ])
   })
@@ -51,7 +52,7 @@ describe('localStorage journal service', () => {
     const service = createLocalStorageJournalService()
 
     await expect(
-      service.save({
+      service.save(owner, {
         ...newEntry,
         date: addDays(today, 1),
         mood: 'happy',
@@ -65,7 +66,12 @@ describe('localStorage journal service', () => {
     const service = createLocalStorageJournalService()
 
     await expect(
-      service.save({ ...newEntry, date: today, mood: 'happy', text: 'New' }),
+      service.save(owner, {
+        ...newEntry,
+        date: today,
+        mood: 'happy',
+        text: 'New',
+      }),
     ).rejects.toThrow()
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{damaged')
   })
@@ -85,7 +91,7 @@ describe('localStorage journal service', () => {
       ),
     )
 
-    const entries = await createLocalStorageJournalService().list()
+    const entries = await createLocalStorageJournalService().list(owner)
 
     expect(entries.map((entry) => entry.mood)).toEqual([
       'excited',

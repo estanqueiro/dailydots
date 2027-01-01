@@ -50,9 +50,11 @@ contacts Supabase and needs no environment variables.
   behavior.
 - `src/features/journal/tests/onlineJournal.test.tsx` covers save conflicts,
   connection failures, and the import offer.
-- `src/features/auth/tests/sessionService.test.ts` covers session restore and
-  anonymous sign-in.
-- `src/testSetup.ts` replaces the session and journal services with a fixed user
+- `src/features/auth/tests/authService.test.ts` covers session restore, guest
+  sign-in, and keeping the guest session when copying fails.
+- `src/features/auth/tests/authRoutes.test.tsx` covers route protection, the
+  offer to copy guest entries, and a session that ends while writing.
+- `src/testSetup.ts` replaces the auth and journal services with a fixed guest
   and localStorage, and clears localStorage between tests.
 
 Add behavior tests for meaningful user outcomes, such as preserving a draft

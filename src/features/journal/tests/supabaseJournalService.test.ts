@@ -27,7 +27,10 @@ describe('Supabase journal service', () => {
       json(pages.shift(), 206, { 'Content-Range': '0-0/2' }),
     )
 
-    const entries = await createSupabaseJournalService(fake.getClient).list()
+    const entries = await createSupabaseJournalService(fake.getClient).list(
+      'me',
+    )
+    expect(fake.requests[0].url.searchParams.get('user_id')).toBe('eq.me')
 
     expect(entries.map((entry) => entry.date)).toEqual([
       today,
@@ -43,8 +46,9 @@ describe('Supabase journal service', () => {
     const service = createSupabaseJournalService(fake.getClient)
 
     await expect(
-      service.save({ ...input, expectedUpdatedAt: version }),
+      service.save('me', { ...input, expectedUpdatedAt: version }),
     ).rejects.toThrow(JournalConflictError)
+    expect(fake.requests[0].url.searchParams.get('user_id')).toBe('eq.me')
     expect(fake.requests[0].url.searchParams.get('updated_at')).toBe(
       `eq.${version}`,
     )
@@ -59,13 +63,16 @@ describe('Supabase journal service', () => {
     const service = createSupabaseJournalService(fake.getClient)
 
     await expect(
-      service.save({ ...input, expectedUpdatedAt: null }),
+      service.save('me', { ...input, expectedUpdatedAt: null }),
     ).resolves.toMatchObject({
       mood: 'happy',
       text: 'Mine',
       updatedAt: version,
     })
-    expect(fake.requests[0].body).toMatchObject({ mood: '😊 Happy' })
+    expect(fake.requests[0].body).toMatchObject({
+      user_id: 'me',
+      mood: '😊 Happy',
+    })
   })
 
   it('tells apart being unreachable from being refused', async () => {
@@ -73,13 +80,13 @@ describe('Supabase journal service', () => {
       throw new TypeError('Failed to fetch')
     })
     await expect(
-      createSupabaseJournalService(offline.getClient).list(),
+      createSupabaseJournalService(offline.getClient).list('me'),
     ).rejects.toThrow(NetworkError)
 
     const refused = createFakeSupabase(() =>
       json({ code: '23514', message: 'row contains: Dear diary' }, 400),
     )
-    const save = createSupabaseJournalService(refused.getClient).save({
+    const save = createSupabaseJournalService(refused.getClient).save('me', {
       ...input,
       expectedUpdatedAt: null,
     })

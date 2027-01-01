@@ -1,25 +1,22 @@
 import { clsx } from 'clsx'
-import { useEffect, useRef, type MouseEvent } from 'react'
+import type { MouseEvent } from 'react'
 import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
+import { useAuth } from '../../features/auth/hooks/useAuth'
+import { useRouteFocus } from '../../hooks/useRouteFocus'
+import { buttonStyles } from '../ui/buttonStyles'
+import { Notice } from '../ui/Notice'
 
 const links = [
   { to: '/', label: 'Home' },
   { to: '/journals', label: 'My Journals' },
   { to: '/new', label: 'Add Journal' },
+  { to: '/account', label: 'Account' },
 ]
 
 export function AppLayout() {
   const { pathname } = useLocation()
-  const mainRef = useRef<HTMLElement>(null)
-  const previousPathname = useRef(pathname)
-
-  // Tell keyboard and screen reader users that the route has changed.
-  useEffect(() => {
-    if (previousPathname.current === pathname) return
-    previousPathname.current = pathname
-    const main = mainRef.current
-    if (main && !main.contains(document.activeElement)) main.focus()
-  }, [pathname])
+  const mainRef = useRouteFocus()
+  const { state, notice, dismissNotice } = useAuth()
 
   function skipToMain(event: MouseEvent<HTMLAnchorElement>): void {
     event.preventDefault()
@@ -62,7 +59,7 @@ export function AppLayout() {
                     }
                     className={({ isActive }) =>
                       clsx(
-                        'flex min-h-11 items-center rounded-md px-3 text-sm',
+                        'flex min-h-11 items-center rounded-md px-2 text-sm sm:px-3',
                         isActive
                           ? 'bg-accent-soft font-semibold text-ink'
                           : 'text-muted hover:bg-accent-soft hover:text-ink',
@@ -77,8 +74,9 @@ export function AppLayout() {
           </ul>
         </nav>
         <p className="mt-4 px-3 text-xs text-muted md:block">
-          Entries are saved online and linked to this browser. Clearing site
-          data removes your access to them.
+          {state.status === 'account'
+            ? 'Signed in. Entries are saved to your account.'
+            : 'Entries are saved online and linked to this browser. Create an account to keep them if site data is cleared.'}
         </p>
       </header>
       <main
@@ -88,6 +86,21 @@ export function AppLayout() {
         className="min-w-0 flex-1 px-4 py-8 outline-none focus:outline-solid focus:outline-2 focus:outline-offset-2 focus:outline-accent sm:px-8 md:py-12"
       >
         <div className="mx-auto flex max-w-2xl flex-col gap-8">
+          {notice && (
+            <Notice tone="success" takeFocus>
+              <p>{notice}</p>
+              <button
+                type="button"
+                className={`${buttonStyles()} mt-2`}
+                onClick={() => {
+                  dismissNotice()
+                  mainRef.current?.focus()
+                }}
+              >
+                Dismiss
+              </button>
+            </Notice>
+          )}
           <Outlet />
         </div>
       </main>

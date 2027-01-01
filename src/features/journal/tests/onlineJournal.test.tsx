@@ -6,7 +6,7 @@ import { App } from '../../../app/App'
 import { routes } from '../../../app/routes/routes'
 import { NetworkError } from '../../../lib/errors'
 import { toEntryDate } from '../../../utils/date'
-import * as sessionService from '../../auth/services/sessionService'
+import { authService } from '../../auth/services/authService'
 import { journalService, localEntryImport } from '../services/journalService'
 import { STORAGE_KEY } from '../services/localStorageJournalService'
 
@@ -20,7 +20,7 @@ function renderAt(path: string) {
 
 const textBox = () => screen.findByRole('textbox', { name: 'Journal text' })
 const storedTexts = async () =>
-  (await journalService.list()).map((entry) => entry.text)
+  (await journalService.list('test-user')).map((entry) => entry.text)
 
 /** Writes today's entry as another tab would, then notifies this one. */
 function saveElsewhere(text: string): void {
@@ -85,7 +85,7 @@ describe('saving over an entry changed elsewhere', () => {
     const user = renderAt('/')
     await write(user, 'Mine')
     // No storage event, so the conflict is first noticed by the save itself.
-    await journalService.save({
+    await journalService.save('test-user', {
       date: today,
       mood: 'sad',
       text: 'Theirs',
@@ -117,10 +117,10 @@ describe('online journal states', () => {
   })
 
   it('offers to try again when the journal cannot be opened', async () => {
-    vi.spyOn(sessionService, 'getKnownUserId').mockReturnValue(undefined)
-    vi.spyOn(sessionService, 'ensureSession')
+    vi.spyOn(authService, 'getKnownUser').mockReturnValue(undefined)
+    vi.spyOn(authService, 'start')
       .mockRejectedValueOnce(new Error('Sign-in failed'))
-      .mockResolvedValue('test-user')
+      .mockResolvedValue({ id: 'test-user', email: null, isAnonymous: true })
     const user = renderAt('/new')
 
     await user.click(await screen.findByRole('button', { name: 'Try again' }))
